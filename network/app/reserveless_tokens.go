@@ -79,7 +79,7 @@ func (r *customCollateralRegistry) authenticateReservelessFamily(ctx sdk.Context
 	}
 	logicWord := r.evm.GetState(ctx, r.profile.TokenCenter, customSlotOffset(customTokenCenterSlot, 1))
 	logic := common.BytesToAddress(logicWord[12:])
-	logicCode, err := contracts.ExpectedRuntime("DRC20Reserveless", nil, nil)
+	logicCode, err := contracts.ExpectedRuntime(r.symbolArtifact(ctx, "DRC20Reserveless"), nil, nil)
 	if err != nil || logicWord != customAddressWord(logic) || !r.exactCode(ctx, logic, logicCode) {
 		return common.Address{}, errors.New("reserveless implementation differs from the pinned runtime")
 	}
@@ -88,7 +88,7 @@ func (r *customCollateralRegistry) authenticateReservelessFamily(ctx sdk.Context
 
 func (r *customCollateralRegistry) authenticateReservelessProxy(ctx sdk.Context, token, beacon common.Address) error {
 	code, err := contracts.PauseAwareProxyRuntime(beacon, r.profile.TokenCenter, 1)
-	if err != nil || !r.exactCode(ctx, token, code) || r.evm.GetState(ctx, token, customBeaconSlot) != customAddressWord(beacon) ||
+	if err != nil || !r.symbolProxyMatches(ctx, token, beacon, 1, code) || r.evm.GetState(ctx, token, customBeaconSlot) != customAddressWord(beacon) ||
 		r.evm.GetState(ctx, token, customImplementationSlot) != (common.Hash{}) {
 		return errors.New("token is not the pinned family-1 reserveless proxy")
 	}
@@ -146,7 +146,7 @@ func (c *withdrawalController) admitReservelessCreation(ctx sdk.Context, msg cor
 	if err != nil {
 		return err
 	}
-	proxy, err := contracts.Load("NewNetworkTokenReadableProxy")
+	proxy, err := contracts.Load(r.symbolArtifact(ctx, "NewNetworkTokenReadableProxy"))
 	if err != nil {
 		return err
 	}

@@ -27,6 +27,7 @@ func Load(name string) (Artifact, error) {
 
 func checkName(name string) error {
 	switch name {
+	case "SymbolLabDRC20", "SymbolLabDRC20Reserveless", "SymbolLabNewNetworkTokenCenter", "SymbolLabNewNetworkTokenReadableProxy":
 	case "CurveConverterTestController", "MintCandyCurveConverter", "MintCandyIsolatedDelegation", "MintCandyNFTPositionVault", "MintCandyIsolatedDRC1155", "IsolatedNFTTestController", "MintCandyLiquidityPool":
 	case "DecimalContractCenter", "DecimalContractCenterProxy", "NewNetworkProxyBootstrap", "NativeBurnTestTarget", "NewNetworkTokenReadableProxy", "NewNetworkNFTReadableProxy", "BeaconNFT", "NewNetworkDRC721", "NewNetworkDRC1155", "IMintCandyNativeBurn", "NewNetworkNFTCenter", "NewNetworkTokenCenter", "NewNetworkReservelessTokenBeacon", "ConfiguredBootstrapTestTarget", "NewNetworkMasterValidator", "MintCandyWrappedDEL", "WrappedDELTestReceiver", "DecimalMasterValidator", "DecimalDelegation", "DelegationNFTLib", "MintCandyDelegation", "MintCandyDelegationNFTLib", "DecimalDelegationNFT", "DecimalTokenCenter", "DecimalNFTCenter", "DRC20", "DRC20Reserveless", "DRC721", "DRC1155", "DRC721Reserveless", "DRC1155Reserveless":
 	default:
@@ -83,6 +84,12 @@ func LoadLinked(name string, libraries map[string]common.Address) (Artifact, err
 		return Artifact{}, err
 	}
 	expected := name
+	if unit, ok := map[string]string{"SymbolLabDRC20": "sources/DecimalTokenCenter.sol", "SymbolLabDRC20Reserveless": "sources/DecimalTokenCenter.sol", "SymbolLabNewNetworkTokenCenter": "NewNetworkTokenCenter.sol", "SymbolLabNewNetworkTokenReadableProxy": "NewNetworkReadableProxies.sol"}[name]; ok {
+		expected = strings.TrimPrefix(name, "SymbolLab")
+		if source.ArtifactName != name || source.SourceUnit != unit {
+			return Artifact{}, fmt.Errorf("symbol lab artifact provenance mismatch")
+		}
+	}
 	if name == "MintCandyDelegation" || name == "MintCandyDelegationNFTLib" || name == "MintCandyIsolatedDelegation" {
 		expected = map[string]string{"MintCandyDelegation": "DecimalDelegation", "MintCandyDelegationNFTLib": "DelegationNFTLib", "MintCandyIsolatedDelegation": "MintCandyIsolatedDelegation"}[name]
 		if source.ArtifactName != name || source.SourceUnit != "owned/DecimalDelegation.sol" {

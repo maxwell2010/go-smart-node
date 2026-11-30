@@ -145,7 +145,7 @@ func (r *customCollateralRegistry) authenticateRoles(ctx sdk.Context) error {
 	for _, role := range []struct {
 		address common.Address
 		code    []byte
-	}{{r.profile.Registry, r.registryCode}, {r.profile.TokenCenter, r.centerCode}} {
+	}{{r.profile.Registry, r.registryCode}, {r.profile.TokenCenter, r.symbolRuntime(ctx, "NewNetworkTokenCenter", r.centerCode)}} {
 		implementation := r.evm.GetState(ctx, role.address, customImplementationSlot)
 		target := common.BytesToAddress(implementation[12:])
 		if implementation != customAddressWord(target) ||
@@ -170,7 +170,7 @@ func (r *customCollateralRegistry) authenticateRoles(ctx sdk.Context) error {
 	}
 	word := r.evm.GetState(ctx, r.profile.TokenCenter, customTokenCenterSlot)
 	logic := common.BytesToAddress(word[12:])
-	if word != customAddressWord(logic) || !r.exactCode(ctx, logic, r.coinCode) {
+	if word != customAddressWord(logic) || !r.exactCode(ctx, logic, r.symbolRuntime(ctx, "DRC20", r.coinCode)) {
 		return errors.New("DRC20 TokenCenter backed implementation differs from the compiler runtime")
 	}
 	return nil
@@ -178,7 +178,7 @@ func (r *customCollateralRegistry) authenticateRoles(ctx sdk.Context) error {
 
 func (r *customCollateralRegistry) authenticateCoin(ctx sdk.Context, token common.Address, metadata cointypes.Coin) (cointypes.Coin, error) {
 	mapping := customSlotOffset(customTokenCenterSlot, 3)
-	if !r.exactCode(ctx, token, r.coinProxyCode) ||
+	if !r.symbolProxyMatches(ctx, token, r.profile.TokenCenter, 0, r.coinProxyCode) ||
 		r.evm.GetState(ctx, token, customBeaconSlot) != customAddressWord(r.profile.TokenCenter) ||
 		r.evm.GetState(ctx, token, customImplementationSlot) != (common.Hash{}) ||
 		r.evm.GetState(ctx, r.profile.TokenCenter, crypto.Keccak256Hash([]byte(metadata.Denom), mapping[:])) != customAddressWord(token) {

@@ -136,7 +136,7 @@ func (c *withdrawalController) admitBackedToken(ctx sdk.Context, sender common.A
 	if err != nil {
 		return true, err
 	}
-	proxy, err := contracts.Load("NewNetworkTokenReadableProxy")
+	proxy, err := contracts.Load(r.symbolArtifact(ctx, "NewNetworkTokenReadableProxy"))
 	if err != nil {
 		return true, err
 	}
