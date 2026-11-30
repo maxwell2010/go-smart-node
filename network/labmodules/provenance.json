@@ -1,0 +1,76 @@
+{
+  "schema": "cusdt-profile-local-modules-v1",
+  "scope": "ISOLATED_LAB_ONLY",
+  "candidate_base_commit": "ad92995ea2ebff900e5d71595317ba4de61fda8e",
+  "source_manifest_sha256": "196ab6207881a5a1c3d1802e9349b1d09789369920e36e80efa73fa4e7dcb23c",
+  "changes": "Only copied go.mod replacement paths differ; Go source and go.sum bytes are unchanged.",
+  "live_bsc": false,
+  "production_ready": false,
+  "files": {
+    "bsc-core/cmd/fixture/main.go": {
+      "source": "bridge/verifiers/bsc/core/cmd/fixture/main.go",
+      "source_sha256": "fb89aec03634c9f207393fcbf12f549febb8bb7b1f2f72b4c57926e57a885024",
+      "sha256": "fb89aec03634c9f207393fcbf12f549febb8bb7b1f2f72b4c57926e57a885024"
+    },
+    "bsc-core/core.go": {
+      "source": "bridge/verifiers/bsc/core/core.go",
+      "source_sha256": "1f8e07ce1aad5e8d0ce8c3ac1aea5dbeec983240d6d43aa66f27e7602b4d9932",
+      "sha256": "1f8e07ce1aad5e8d0ce8c3ac1aea5dbeec983240d6d43aa66f27e7602b4d9932"
+    },
+    "bsc-core/core_test.go": {
+      "source": "bridge/verifiers/bsc/core/core_test.go",
+      "source_sha256": "b059234de48ea88b742f52f6bcf5e462f8e38ebde7d4162a1334a4ad8ccf8e72",
+      "sha256": "b059234de48ea88b742f52f6bcf5e462f8e38ebde7d4162a1334a4ad8ccf8e72"
+    },
+    "bsc-core/fixture.go": {
+      "source": "bridge/verifiers/bsc/core/fixture.go",
+      "source_sha256": "d3f1572cbe340c5cb606a5e204b54ed18763405043b799ca8b967d732cc638cd",
+      "sha256": "d3f1572cbe340c5cb606a5e204b54ed18763405043b799ca8b967d732cc638cd"
+    },
+    "bsc-core/go.mod": {
+      "source": "bridge/verifiers/bsc/core/go.mod",
+      "source_sha256": "ba6494153713ec0d0963c87876ce9d787f24b22db040c8929d54675e34ec88f6",
+      "sha256": "8855d3291ce2e652a6cfd6f10e04adf7addd5c1190fe820cd29362d93dd6eae1"
+    },
+    "bsc-core/go.sum": {
+      "source": "bridge/verifiers/bsc/core/go.sum",
+      "source_sha256": "98080135ca52b6ec963b46d4d3c2209c293a970a38e7dbe9f00a22f84ca01f48",
+      "sha256": "98080135ca52b6ec963b46d4d3c2209c293a970a38e7dbe9f00a22f84ca01f48"
+    },
+    "inclusion/cmd/verify/main.go": {
+      "source": "bridge/verifiers/inclusion/cmd/verify/main.go",
+      "source_sha256": "ff1524ab23c766bbcb98e8a7d56a3fc08ba99933667449231c9a436f43a0b967",
+      "sha256": "ff1524ab23c766bbcb98e8a7d56a3fc08ba99933667449231c9a436f43a0b967"
+    },
+    "inclusion/go.mod": {
+      "source": "bridge/verifiers/inclusion/go.mod",
+      "source_sha256": "cdd6ca9863259ebf027fff3b365c3906a7659daaf61828695e254e17853e5ec0",
+      "sha256": "8ffbb0d38833a5cc10be163aa7bfb09a3b4a4c17d540777f4bdb712c3b3293ab"
+    },
+    "inclusion/go.sum": {
+      "source": "bridge/verifiers/inclusion/go.sum",
+      "source_sha256": "6d34038056304cae0a7f1ec2fa35b3d4413047d2f45f132ca98cf60cfc94ddc0",
+      "sha256": "6d34038056304cae0a7f1ec2fa35b3d4413047d2f45f132ca98cf60cfc94ddc0"
+    },
+    "inclusion/inclusion.go": {
+      "source": "bridge/verifiers/inclusion/inclusion.go",
+      "source_sha256": "4c96e3db58f789e8817c40ccb4589f5de62951cb82a867b170be49068416d099",
+      "sha256": "4c96e3db58f789e8817c40ccb4589f5de62951cb82a867b170be49068416d099"
+    },
+    "inclusion/inclusion_test.go": {
+      "source": "bridge/verifiers/inclusion/inclusion_test.go",
+      "source_sha256": "4f6144bf1d195927e0e829e6714460a90650d880836968cd2d6fd705174f4011",
+      "sha256": "4f6144bf1d195927e0e829e6714460a90650d880836968cd2d6fd705174f4011"
+    },
+    "inclusion/native-fixture/normalize.go": {
+      "source": "bridge/verifiers/inclusion/native-fixture/normalize.go",
+      "source_sha256": "1eb49e865c566e03b7b0ab9909e89baeae9c4baa9a9d5e99f0d879e802082adf",
+      "sha256": "1eb49e865c566e03b7b0ab9909e89baeae9c4baa9a9d5e99f0d879e802082adf"
+    },
+    "inclusion/vectors_test.go": {
+      "source": "bridge/verifiers/inclusion/vectors_test.go",
+      "source_sha256": "cb24813390d1e299329a9bfdf97e9ba64f9e8dd8816404dc7243820471c86344",
+      "sha256": "cb24813390d1e299329a9bfdf97e9ba64f9e8dd8816404dc7243820471c86344"
+    }
+  }
+}

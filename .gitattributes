@@ -12,3 +12,5 @@ scripts/release/schemas/LICENSE.cyclonedx -text
 
 # Preserve the exact embedded contract bytes pinned by isolated build manifests.
 network/app/native_bridge_lab_runtime.json -text whitespace=cr-at-eol
+network/labmodules/** -text whitespace=cr-at-eol
+network/tools/ci_cusdt_profile.sh text eol=lf

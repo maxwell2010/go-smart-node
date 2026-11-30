@@ -1,0 +1,58 @@
+name: CUSDT isolated profile build and guard tests
+
+on:
+  push:
+    branches: [testnet/cusdt-profile-recovery-20261130]
+    paths:
+      - network/**
+      - .gitattributes
+      - .github/workflows/cusdt-profile-isolated.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cusdt-profile-isolated-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-unit-guards:
+    if: github.repository == 'maxwell2010/go-smart-node' && github.ref == 'refs/heads/testnet/cusdt-profile-recovery-20261130'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      GOENV: 'off'
+      GOWORK: 'off'
+      GOTOOLCHAIN: local
+      GOMAXPROCS: '2'
+      CGO_ENABLED: '1'
+      GOAMD64: v1
+    defaults:
+      run:
+        working-directory: network
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Portable source pins, tests and isolated binary
+        run: bash tools/ci_cusdt_profile.sh
+      - name: Upload only public build and test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cusdt-profile-build-unit-guards-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/cusdt-profile-ci/mcnd-cusdt-profile-lab
+            ${{ runner.temp }}/cusdt-profile-ci/*.json
+            ${{ runner.temp }}/cusdt-profile-ci/*.jsonl
+            ${{ runner.temp }}/cusdt-profile-ci/*.log
+            ${{ runner.temp }}/cusdt-profile-ci/*.txt
+            ${{ runner.temp }}/cusdt-profile-ci/*.sha256

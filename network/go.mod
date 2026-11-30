@@ -5,9 +5,9 @@ require mintcandy/bsc-core v0.0.0
 
 require mintcandy/bridge/inclusion v0.0.0
 
-replace mintcandy/bsc-core => /mnt/d/my_codex/Codex/masternode/bridge/verifiers/bsc/core
+replace mintcandy/bsc-core => ./labmodules/bsc-core
 
-replace mintcandy/bridge/inclusion => /mnt/d/my_codex/Codex/masternode/bridge/verifiers/inclusion
+replace mintcandy/bridge/inclusion => ./labmodules/inclusion
 
 // Owned source correction and canonical provenance: third_party/cosmos-evm/UPSTREAM.json.
 replace github.com/cosmos/evm => ./third_party/cosmos-evm
