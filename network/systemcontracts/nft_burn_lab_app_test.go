@@ -1,4 +1,4 @@
-//go:build appstate && mintcandy_nft_burn_lab && mintcandy_testnet
+//go:build appstate && (mintcandy_nft_burn_lab || mintcandy_nft_burn_release || mintcandy_nft_burn_replay_fixture) && mintcandy_testnet
 
 package systemcontracts_test
 
@@ -46,10 +46,27 @@ func TestOwnedAppReservelessNFTBurnLab(t *testing.T) {
 		dir = t.TempDir()
 	}
 	require.NoError(t, os.Chmod(dir, 0700))
-	if os.Getenv("MCND_NFT_BURN_LAB_PHASE") != "run" {
+	phase := os.Getenv("MCND_NFT_BURN_LAB_PHASE")
+	if phase == "restart" {
+		l, _ := openNFTBurnLab(t, dir, "restart", false)
+		var checkpoint nftBurnRestartCheckpoint
+		raw, err := os.ReadFile(filepath.Join(dir, "nft-burn-restart.json"))
+		require.NoError(t, err)
+		require.NoError(t, json.Unmarshal(raw, &checkpoint))
+		require.Equal(t, checkpoint.Height, l.app.LastBlockHeight())
+		require.Equal(t, checkpoint.AppHash, fmt.Sprintf("%X", l.app.LastCommitID().Hash))
+		state, err := l.app.ModuleManager.ExportGenesisForModules(l.snapshot(), l.app.AppCodec(), nil)
+		require.NoError(t, err)
+		actual, err := json.Marshal(state)
+		require.NoError(t, err)
+		require.JSONEq(t, string(checkpoint.State), string(actual))
+		t.Log("PASS_NFT_BURN_PERSISTENT_RESTART_ALL_MODULES_AND_APPHASH")
+		return
+	}
+	if phase != "run" {
 		binary, err := os.Executable()
 		require.NoError(t, err)
-		for _, phase := range []string{"seed", "run"} {
+		for _, phase := range []string{"seed", "run", "restart"} {
 			filter := "^TestOwnedAppReservelessNFTBurnLab$"
 			if phase == "seed" {
 				filter = "^TestOwnedAppSignedRegistryBootstrap$/^authenticated_isolated_position_reader$"
@@ -63,6 +80,10 @@ func TestOwnedAppReservelessNFTBurnLab(t *testing.T) {
 		return
 	}
 	l, profile := openNFTBurnLab(t, dir, "run", false)
+	// The release candidate remains inactive during its historical prefix.
+	for os.Getenv("MCND_NFT_BURN_REPLAY_ONLY") != "1" && l.app.LastBlockHeight() < 10 {
+		l.commit(l.finalize(nil, nil))
+	}
 	for _, file := range []string{"genesis.json", "expectations.json"} {
 		b, err := os.ReadFile(filepath.Join(dir, file))
 		require.NoError(t, err)
@@ -208,6 +229,29 @@ func TestOwnedAppReservelessNFTBurnLab(t *testing.T) {
 			mintArgs = []interface{}{owner, id, big.NewInt(5), "ipfs://burn-target", zero, common.Address{}}
 		}
 		send("mint-"+family, 3, target, asset, "mint", mintArgs, zero, true)
+		if os.Getenv("MCND_NFT_BURN_REPLAY_ONLY") == "1" {
+			require.Less(t, l.app.LastBlockHeight()+1, int64(10))
+			audit = func() interface{} {
+				native, err := l.app.NativeNFTKeeper.ExportGenesis(l.snapshot())
+				require.NoError(t, err)
+				encoded, err := json.Marshal(native)
+				require.NoError(t, err)
+				evm := []interface{}{}
+				if is1155 {
+					evm = append(evm, read(target, asset, "balanceOf", owner, id)[0], read(target, asset, idSupply, id)[0])
+				} else {
+					evm = append(evm, read(target, asset, "ownerOf", id)[0], read(target, asset, "balanceOf", owner)[0])
+				}
+				return map[string]interface{}{"native": string(encoded), "evm": evm}
+			}
+			burn := []interface{}{id}
+			if is1155 {
+				burn = append(burn, big.NewInt(1))
+			}
+			send("preactivation-owner-burn-denied-"+family, 3, target, asset, "burn", burn, zero, false)
+			audit = nil
+			continue
+		}
 		initialCollection, err := l.app.NativeNFTKeeper.GetCollectionByDRC(l.snapshot(), target.Hex())
 		require.NoError(t, err)
 		require.True(t, initialCollection.ReserveLess)
@@ -358,6 +402,13 @@ func TestOwnedAppReservelessNFTBurnLab(t *testing.T) {
 			require.Equal(t, owner, read(noBurn, asset, "ownerOf", id)[0].(common.Address))
 		}
 	}
+	state, err := l.app.ModuleManager.ExportGenesisForModules(l.snapshot(), l.app.AppCodec(), nil)
+	require.NoError(t, err)
+	checkpointState, err := json.Marshal(state)
+	require.NoError(t, err)
+	checkpointBytes, err := json.Marshal(nftBurnRestartCheckpoint{Height: l.app.LastBlockHeight(), AppHash: fmt.Sprintf("%X", l.app.LastCommitID().Hash), State: checkpointState})
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "nft-burn-restart.json"), checkpointBytes, 0600))
 	report := map[string]interface{}{"status": "PASS_SIGNED_APP_RESERVELESS_NFT_BURN_NO_REFUND", "chain_id": l.doc.ChainID, "evm_chain_id": 990098, "collections": collections, "transactions": records, "scope": "Signed SDK App finalize/commit only; not four running validators", "mainnet_modified": false, "fixture_path": dir}
 	raw, err := json.MarshalIndent(report, "", "  ")
 	require.NoError(t, err)
@@ -426,4 +477,10 @@ func openNFTBurnLab(t *testing.T, dir, phase string, upgradeGovernance bool) (na
 		require.Equal(t, "restart", phase)
 	}
 	return l, profile
+}
+
+type nftBurnRestartCheckpoint struct {
+	Height  int64           `json:"height"`
+	AppHash string          `json:"app_hash"`
+	State   json.RawMessage `json:"state"`
 }

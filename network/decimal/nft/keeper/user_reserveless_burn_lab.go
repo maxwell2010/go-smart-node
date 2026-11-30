@@ -1,4 +1,4 @@
-//go:build mintcandy_nft_burn_lab && mintcandy_testnet
+//go:build (mintcandy_nft_burn_lab && mintcandy_testnet) || mintcandy_nft_burn_release
 
 package keeper
 
@@ -12,8 +12,8 @@ import (
 // RetireReservelessUserNFTUnits has no bank/reserve payout. Lifetime serials,
 // metadata and the external binding stay as tombstones, preventing ID reuse.
 func (k *StateKeeper) RetireReservelessUserNFTUnits(ctx sdk.Context, nativeID string, owner sdk.AccAddress, quantity uint32) ([]uint32, error) {
-	if k.chainID != "mintcandy_990098-1" || ctx.ChainID() != k.chainID || k.evmChainID != 990098 {
-		return nil, errors.New("reserveless NFT burn requires isolated lab")
+	if !k.ReservelessNFTBurnActive(ctx) {
+		return nil, errors.New("reserveless NFT burn is not active for this network and height")
 	}
 	token, err := k.GetToken(ctx, nativeID)
 	if err != nil {
@@ -56,4 +56,9 @@ func (k *StateKeeper) RetireReservelessUserNFTUnits(ctx sdk.Context, nativeID st
 	}
 	commit()
 	return ids, nil
+}
+
+// Both admission and the keeper use this exact domain and historical-height gate.
+func (k *StateKeeper) ReservelessNFTBurnActive(ctx sdk.Context) bool {
+	return ctx.ChainID() == k.chainID && identity.ReservelessNFTBurnActive(k.chainID, k.evmChainID, ctx.BlockHeight())
 }

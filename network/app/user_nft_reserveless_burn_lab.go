@@ -1,4 +1,4 @@
-//go:build mintcandy_nft_burn_lab && mintcandy_testnet
+//go:build (mintcandy_nft_burn_lab && mintcandy_testnet) || mintcandy_nft_burn_release
 
 package app
 
@@ -19,14 +19,19 @@ func (c *withdrawalController) admitUserReservelessNFTBurn(ctx sdk.Context, msg 
 	if family != 4 && family != 5 {
 		return false, nil
 	}
+	// Preserve the historical fallback, including its error and gas behavior,
+	// before activation. Merely returning a new refusal here changes tx results.
+	if c.nft == nil || !c.nft.ReservelessNFTBurnActive(ctx) {
+		return false, nil
+	}
 	return true, c.projectReservelessNFTBurn(ctx, msg, receipt, asset, family, args)
 }
 
 // The exact authenticated original runtime permits only the NFT owner (721) or
 // the caller's own units (1155). Approved operators never gain burn authority.
 func (c *withdrawalController) projectReservelessNFTBurn(ctx sdk.Context, msg core.Message, receipt *ethtypes.Receipt, asset abi.ABI, family byte, args []interface{}) error {
-	if (family != 4 && family != 5) || ctx.ChainID() != "mintcandy_990098-1" || identity.ProfileChainID != "mintcandy_990098-1" || c.customCollateral == nil || c.nft == nil || msg.From == (common.Address{}) || msg.To == nil || msg.Value == nil || msg.Value.Sign() != 0 || receipt == nil || receipt.Status != 1 {
-		return errors.New("reserveless NFT burn requires isolated authenticated zero-value call")
+	if (family != 4 && family != 5) || c.customCollateral == nil || c.nft == nil || !c.nft.ReservelessNFTBurnActive(ctx) || msg.From == (common.Address{}) || msg.To == nil || msg.Value == nil || msg.Value.Sign() != 0 || receipt == nil || receipt.Status != 1 {
+		return errors.New("reserveless NFT burn requires active authenticated zero-value call")
 	}
 	owner := sdk.AccAddress(msg.From[:])
 	target := *msg.To

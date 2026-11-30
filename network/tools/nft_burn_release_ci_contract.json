@@ -1,0 +1,45 @@
+{
+  "schema": "mintcandy-nft-burn-release-ci-contract-v1",
+  "branch": "testnet/nft-burn-release-20261130",
+  "version": "1.2.5-nft-burn-rc.1",
+  "mainnet_activation_height": 0,
+  "testnet_activation_height": 10,
+  "release_keeper_tests": [
+    "TestNFTBurnReleaseBothFamiliesExportImport",
+    "TestNFTBurnReleaseLateFailureRollsBackAllRows",
+    "TestNFTBurnReleaseHeightAndOuterTransactionCache"
+  ],
+  "identity_tests": ["TestReservelessBurnReleaseDomainAndHeight"],
+  "app_tests": ["TestNFTBurnReleaseAdmissionBeforeActivationPreservesFallback"],
+  "signed_app_tests": ["TestOwnedAppReservelessNFTBurnLab"],
+  "restart_marker": "PASS_NFT_BURN_PERSISTENT_RESTART_ALL_MODULES_AND_APPHASH",
+  "successful_burn_labels": [
+    "new-owner-burn-721",
+    "partial-1155",
+    "full-other-1155",
+    "remaining-owner-1155",
+    "large-cleanup-burn128-1155",
+    "large-cleanup-burn1-1155"
+  ],
+  "rejected_burn_labels": [
+    "outsider-denied-721",
+    "approved-operator-denied-721",
+    "old-owner-denied-721",
+    "wrong-id-721",
+    "double-burn-721",
+    "nonburnable-denied-721",
+    "outsider-denied-1155",
+    "approved-operator-denied-1155",
+    "above-balance-1155",
+    "zero-1155",
+    "wrong-id-1155",
+    "double-burn-other-1155",
+    "late-native-burn129-denied-1155",
+    "nonburnable-denied-1155"
+  ],
+  "invalid_tags": {
+    "no-network": "MINTCANDY_NFT_BURN_RELEASE_REQUIRES_ONE_NETWORK_AND_NO_LAB_TAG",
+    "mixed-lab": "MINTCANDY_NFT_BURN_RELEASE_REQUIRES_ONE_NETWORK_AND_NO_LAB_TAG",
+    "both-networks": "ProfileChainID redeclared"
+  }
+}

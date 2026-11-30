@@ -1,4 +1,4 @@
-//go:build appstate && (!mintcandy_nft_burn_lab || !mintcandy_testnet)
+//go:build appstate && ((!mintcandy_nft_burn_lab && !mintcandy_nft_burn_release && !mintcandy_nft_burn_replay_fixture) || !mintcandy_testnet)
 
 package systemcontracts_test
 

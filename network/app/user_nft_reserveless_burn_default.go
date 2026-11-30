@@ -1,4 +1,4 @@
-//go:build !mintcandy_nft_burn_lab
+//go:build !mintcandy_nft_burn_lab && !mintcandy_nft_burn_release
 
 package app
 
