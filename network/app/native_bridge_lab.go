@@ -95,6 +95,10 @@ func validateNativeBridgeLabEnvelope(chain string, state GenesisState) error {
 	return err
 }
 func bridgeLabContract(name string) (abi.ABI, []byte, error) {
+	artifacts := bridgeLabArtifacts
+	if pending, ok := nativePendingArtifact(name); ok {
+		artifacts = pending
+	}
 	var doc struct {
 		Contracts map[string]struct {
 			ABI json.RawMessage `json:"abi"`
@@ -105,7 +109,7 @@ func bridgeLabContract(name string) (abi.ABI, []byte, error) {
 			} `json:"evm"`
 		} `json:"contracts"`
 	}
-	if err := json.Unmarshal(bridgeLabArtifacts, &doc); err != nil {
+	if err := json.Unmarshal(artifacts, &doc); err != nil {
 		return abi.ABI{}, nil, err
 	}
 	c, ok := doc.Contracts[name]
@@ -141,7 +145,7 @@ func (c *withdrawalController) bridgeLabAuthenticate(ctx sdk.Context, p bridgeLa
 	if on {
 		controllerName = "MigratedCUSDTController"
 		if isZeroMode(migration.Mode) {
-			controllerName = "ZeroSupplyController"
+			controllerName = nativePendingControllerName("ZeroSupplyController")
 		}
 	}
 	for _, role := range []struct {
@@ -347,7 +351,7 @@ func (c *withdrawalController) admitNativeBridgeLab(ctx sdk.Context, sender comm
 	if on {
 		name = "MigratedCUSDTController"
 		if isZeroMode(migration.Mode) {
-			name = "ZeroSupplyController"
+			name = nativePendingControllerName("ZeroSupplyController")
 		}
 	}
 	if *msg.To == p.Verifier {
@@ -382,6 +386,9 @@ func (c *withdrawalController) admitNativeBridgeLab(ctx sdk.Context, sender comm
 	}
 	if method.Sig == "activateZeroSupply(bytes32,bytes32)" {
 		return true, c.applyZeroCUSDTMigration(ctx, sender, msg, receipt, p, migration)
+	}
+	if handled, e := c.admitNativePendingCancel(ctx, sender, p, *method, args, receipt); handled {
+		return true, e
 	}
 	var id common.Hash
 	var amount *big.Int

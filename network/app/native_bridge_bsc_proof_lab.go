@@ -392,6 +392,9 @@ func (c *withdrawalController) VerifyAndAcceptBSCProofLab(ctx sdk.Context, p bri
 				return out, err
 			}
 		} else {
+			if err = c.authenticateNativePendingTerminal(child, p, out); err != nil {
+				return out, err
+			}
 			c.customCollateral.evm.SetState(child, out.SetterAddress, out.SetterSlot, out.SetterValue.Bytes())
 		}
 		store.Set(replayKey, out.ClaimHash.Bytes())

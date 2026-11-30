@@ -1,4 +1,4 @@
-//go:build mintcandy_bridge_lab && mintcandy_testnet
+//go:build mintcandy_bridge_lab && mintcandy_testnet && !mintcandy_pending_lab
 
 package main
 
