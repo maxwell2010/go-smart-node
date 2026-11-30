@@ -153,13 +153,13 @@ func (app *App) installNativeLiquidityPoolUpgrade(ctx sdk.Context, pin NativeLiq
 
 func (c *withdrawalController) nativeLiquidityPoolAt(ctx sdk.Context) (*nativeLiquidityPool, error) {
 	if c.customCollateral == nil {
-		return c.nativePool, nil
+		return c.migrationEffectivePool(ctx, c.nativePool)
 	}
 	// Preserve the existing transaction gas accounting before a pool is installed.
 	read := ctx.WithGasMeter(storetypes.NewInfiniteGasMeter())
 	raw := read.KVStore(c.customCollateral.store).Get([]byte{nativeLiquidityPoolUpgradeKey})
 	if raw == nil {
-		return c.nativePool, nil
+		return c.migrationEffectivePool(ctx, c.nativePool)
 	}
 	var pin NativeLiquidityPoolProfile
 	if len(raw) > 256 || json.Unmarshal(raw, &pin) != nil {
@@ -174,5 +174,9 @@ func (c *withdrawalController) nativeLiquidityPoolAt(ctx sdk.Context) (*nativeLi
 	}
 	profile := c.profile
 	profile.NativePool = pin
-	return newNativeLiquidityPool(profile, c.customCollateral)
+	legacy, err := newNativeLiquidityPool(profile, c.customCollateral)
+	if err != nil {
+		return nil, err
+	}
+	return c.migrationEffectivePool(ctx, legacy)
 }

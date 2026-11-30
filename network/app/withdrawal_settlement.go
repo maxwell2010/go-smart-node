@@ -288,6 +288,9 @@ func (c *withdrawalController) PostTxProcessing(ctx sdk.Context, sender common.A
 	if receipt == nil || receipt.Status != ethtypes.ReceiptStatusSuccessful {
 		return nil
 	}
+	if handled, err := c.admitNativeBridgeLab(ctx, sender, msg, receipt); handled {
+		return err
+	}
 	if msg.To != nil && (*msg.To == c.profile.WrappedDEL || *msg.To == c.nativePoolAddress ||
 		c.nativePool != nil && *msg.To == c.nativePool.pin.Address) {
 		pool, err := c.nativeLiquidityPoolAt(ctx)

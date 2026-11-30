@@ -915,6 +915,9 @@ func (app *App) InitChainer(ctx sdk.Context, req *abci.RequestInitChain) (*abci.
 		panic(err)
 	}
 
+	if err := validateNativeBridgeLabEnvelope(app.chainID, genesisState); err != nil {
+		return nil, err
+	}
 	if err := identity.ValidateNativeDenomGenesis(genesisState); err != nil {
 		return nil, err
 	}

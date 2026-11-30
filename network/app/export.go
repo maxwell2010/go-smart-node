@@ -23,6 +23,9 @@ import (
 func (app *App) ExportAppStateAndValidators(forZeroHeight bool, jailAllowedAddrs []string, modulesToExport []string) (servertypes.ExportedApp, error) {
 	// as if they could withdraw from the start of the next block
 	ctx := app.NewContextLegacy(true, tmproto.Header{ChainID: app.chainID, Height: app.LastBlockHeight()})
+	if snapshot, handled, err := app.exportCUSDTMigrationLabAudit(ctx, forZeroHeight, jailAllowedAddrs, modulesToExport); handled {
+		return snapshot, err
+	}
 	if app.withdrawals != nil {
 		return servertypes.ExportedApp{}, fmt.Errorf("genesis export of an active withdrawal profile requires authenticated financial genesis support")
 	}

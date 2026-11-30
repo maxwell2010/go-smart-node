@@ -429,6 +429,9 @@ func (app *App) initWithdrawalGenesis(ctx sdk.Context, req *abci.RequestInitChai
 	if err := controller.customCollateral.attestGenesis(child); err != nil {
 		return nil, fmt.Errorf("authenticate DRC20 genesis: %w", err)
 	}
+	if err := initNativeBridgeLab(child, controller, genesis); err != nil {
+		return nil, err
+	}
 	if controller.nativePool != nil {
 		if err := controller.nativePool.verifySnapshot(child, true); err != nil {
 			return nil, fmt.Errorf("authenticate liquidity pool genesis: %w", err)

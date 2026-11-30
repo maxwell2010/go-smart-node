@@ -74,6 +74,9 @@ func newNativeLiquidityPool(profile WithdrawalProfile, registry *customCollatera
 }
 
 func (c *withdrawalController) verifyRestoredAssets(ctx sdk.Context, manifest []byte) error {
+	if err := c.verifyNativeBridgeLabRestored(ctx); err != nil {
+		return err
+	}
 	if err := c.customCollateral.verifyRestored(ctx, manifest); err != nil {
 		return err
 	}
