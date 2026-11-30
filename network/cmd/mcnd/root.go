@@ -337,7 +337,13 @@ func newApp(
 		baseapp.SetChainID(chainID),
 	}
 
-	app := ownedapp.NewApp(logger, db, true, appOpts, baseappOptions...)
+	snapshotHeight, historicalSnapshot := cusdtProfileInitialLoadHeight(appOpts)
+	app := ownedapp.NewApp(logger, db, !historicalSnapshot, appOpts, baseappOptions...)
+	if historicalSnapshot {
+		if err := app.LoadHeight(snapshotHeight); err != nil {
+			panic(fmt.Errorf("load initial snapshot height: %w", err))
+		}
+	}
 	if stateSync && app.LastBlockHeight() == 0 {
 		doc, state, err := readNativeGenesisAt(string(path))
 		if err != nil {

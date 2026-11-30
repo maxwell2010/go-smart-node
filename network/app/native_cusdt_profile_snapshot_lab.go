@@ -70,13 +70,8 @@ func validateCUSDTProfileSnapshot(b *cusdtProfileSnapshot, lb *cmttypes.LightBlo
 	return nil
 }
 func (app *App) ExportCUSDTProfileSnapshot(lb *cmttypes.LightBlock, genesisSHA string) ([]byte, error) {
-	if app.chainID != bridgeLabChain || lb == nil || app.LastBlockHeight() < lb.Height-1 {
+	if app.chainID != bridgeLabChain || lb == nil || app.LastBlockHeight() != lb.Height-1 {
 		return nil, errors.New("snapshot requires exact committed isolated height")
-	}
-	if app.LastBlockHeight() != lb.Height-1 {
-		if err := app.LoadHeight(lb.Height - 1); err != nil {
-			return nil, err
-		}
 	}
 	id := app.LastCommitID()
 	if !bytes.Equal(id.Hash, lb.AppHash) {

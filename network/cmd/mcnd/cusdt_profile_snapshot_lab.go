@@ -69,6 +69,9 @@ func addCUSDTProfileSnapshotCommands(root *cobra.Command, _ servertypes.AppCreat
 			if e != nil {
 				return e
 			}
+			if op == "export" {
+				ctx.Viper.Set(cusdtProfileInitialHeightOption, lb.Height-1)
+			}
 			a := newApp(log.NewNopLogger(), db, nil, ctx.Viper).(*ownedapp.App)
 			defer a.Close()
 			if op == "export" {
@@ -172,4 +175,11 @@ func readCUSDTProfileSnapshotFile(path string, limit int64) ([]byte, error) {
 		return nil, errors.New("snapshot input grew beyond bounds")
 	}
 	return raw, nil
+}
+
+const cusdtProfileInitialHeightOption = "cusdt.profile.snapshot.initial-height"
+
+func cusdtProfileInitialLoadHeight(opts servertypes.AppOptions) (int64, bool) {
+	height, ok := opts.Get(cusdtProfileInitialHeightOption).(int64)
+	return height, ok && height > 0
 }

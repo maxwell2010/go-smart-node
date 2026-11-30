@@ -8,3 +8,5 @@ import (
 )
 
 func addCUSDTProfileSnapshotCommands(_ *cobra.Command, _ servertypes.AppCreator) {}
+
+func cusdtProfileInitialLoadHeight(_ servertypes.AppOptions) (int64, bool) { return 0, false }

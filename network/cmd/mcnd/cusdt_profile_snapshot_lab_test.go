@@ -3,6 +3,7 @@
 package main
 
 import (
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/require"
 	"os"
 	"path/filepath"
@@ -28,4 +29,20 @@ func TestCUSDTProfileSnapshotInputBounds(t *testing.T) {
 	require.NoError(t, os.Symlink(p, filepath.Join(h, "link")))
 	_, e = readCUSDTProfileSnapshotFile(filepath.Join(h, "link"), 4)
 	require.Error(t, e)
+}
+
+func TestCUSDTProfileSnapshotInitialLoadIsExplicitTyped(t *testing.T) {
+	o := viper.New()
+	_, on := cusdtProfileInitialLoadHeight(o)
+	require.False(t, on)
+	o.Set(cusdtProfileInitialHeightOption, "12")
+	_, on = cusdtProfileInitialLoadHeight(o)
+	require.False(t, on)
+	o.Set(cusdtProfileInitialHeightOption, int64(0))
+	_, on = cusdtProfileInitialLoadHeight(o)
+	require.False(t, on)
+	o.Set(cusdtProfileInitialHeightOption, int64(12))
+	h, on := cusdtProfileInitialLoadHeight(o)
+	require.True(t, on)
+	require.Equal(t, int64(12), h)
 }

@@ -4,8 +4,12 @@ package app
 
 import (
 	"bytes"
+	"cosmossdk.io/log"
+	storetypes "cosmossdk.io/store/types"
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmttypes "github.com/cometbft/cometbft/types"
+	dbm "github.com/cosmos/cosmos-db"
+	"github.com/cosmos/cosmos-sdk/baseapp"
 	validatortypes "github.com/maxwell2010/go-smart-node/network/decimal/validator/types"
 	"github.com/stretchr/testify/require"
 	"strings"
@@ -60,4 +64,35 @@ func TestCUSDTProfileSnapshotActualSDKPendingRoundtrip(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCUSDTProfileSnapshotHistoricalInitialLoadRegression(t *testing.T) {
+	db := dbm.NewMemDB()
+	defer db.Close()
+	key := storetypes.NewKVStoreKey("profile-history")
+	source := baseapp.NewBaseApp(t.Name(), log.NewNopLogger(), db, nil)
+	source.MountKVStores(map[string]*storetypes.KVStoreKey{"profile-history": key})
+	require.NoError(t, source.LoadLatestVersion())
+	store := source.CommitMultiStore().GetKVStore(key)
+	store.Set([]byte("nonce"), []byte("7"))
+	first := source.CommitMultiStore().Commit()
+	store.Set([]byte("nonce"), []byte("8"))
+	source.CommitMultiStore().Commit()
+	require.Panics(t, func() { _ = source.LoadVersion(first.Version) }, "SDK seals after initial load; this is the original runtime failure")
+	fresh := baseapp.NewBaseApp(t.Name()+"-selected-height", log.NewNopLogger(), db, nil)
+	fresh.MountKVStores(map[string]*storetypes.KVStoreKey{"profile-history": key})
+	require.NoError(t, fresh.LoadVersion(first.Version), "select historical state before the first seal")
+	require.Equal(t, first, fresh.LastCommitID())
+	require.Equal(t, []byte("7"), fresh.CommitMultiStore().GetKVStore(key).Get([]byte("nonce")))
+}
+func TestCUSDTProfileSnapshotAlreadyLoadedWrongHeightFailsWithoutReload(t *testing.T) {
+	app := newWithdrawalSnapshotTestApp(t)
+	app.chainID = bridgeLabChain
+	app.CommitMultiStore().Commit()
+	app.CommitMultiStore().Commit()
+	lb := &cmttypes.LightBlock{SignedHeader: &cmttypes.SignedHeader{Header: &cmttypes.Header{ChainID: bridgeLabChain, Height: 2, AppHash: bytes.Repeat([]byte{1}, 32)}}}
+	require.NotPanics(t, func() {
+		_, e := app.ExportCUSDTProfileSnapshot(lb, strings.Repeat("a", 64))
+		require.ErrorContains(t, e, "exact committed isolated height")
+	})
 }
