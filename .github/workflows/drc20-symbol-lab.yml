@@ -1,0 +1,61 @@
+name: DRC20 uppercase symbol isolated candidate
+on:
+  push:
+    branches: [testnet/drc20-uppercase-symbol-20261130]
+    paths: ['.github/workflows/drc20-symbol-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pinned-candidate-unit-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GOWORK: 'off'
+      GOTOOLCHAIN: local
+      GOMAXPROCS: '2'
+      CANDIDATE: 088838214f9d93921f397f2c8bfa0ccdca95f917
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 088838214f9d93921f397f2c8bfa0ccdca95f917
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: network/go.sum
+      - name: Verify exact reviewed source and baseline artifacts
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          git fetch --no-tags origin 9dcddf5c9e5a5c84b912d30502eb7f484d95a95b
+          git diff --exit-code 9dcddf5c9e5a5c84b912d30502eb7f484d95a95b -- network/systemcontracts/sources network/systemcontracts/owned network/systemcontracts/artifacts/DRC20.json network/systemcontracts/artifacts/DRC20Reserveless.json network/systemcontracts/artifacts/NewNetworkTokenCenter.json network/systemcontracts/artifacts/NewNetworkTokenReadableProxy.json
+      - name: Test independent testnet activation gate and unchanged ABI
+        working-directory: network
+        run: go test -mod=readonly -p 2 -count=1 -tags test,mintcandy_symbol_lab,mintcandy_testnet,mintcandy_coordinated_assets -run '^TestSymbolLab' ./app
+      - name: Check fail-closed compile selection
+        working-directory: network
+        run: |
+          set -euo pipefail
+          for tags in mintcandy_testnet mintcandy_mainnet mintcandy_symbol_lab mintcandy_mainnet,mintcandy_testnet,mintcandy_symbol_lab; do
+            files=$(go list -mod=readonly -tags "$tags" -f '{{join .GoFiles "\n"}}' ./app)
+            echo "$files" | grep -qx token_symbols_default.go
+            if echo "$files" | grep -qx token_symbols_lab.go; then exit 1; fi
+          done
+      - name: Compile disposable tMSP candidate only
+        working-directory: network
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/drc20-symbol-unit-build"
+          mkdir "$out"
+          go build -mod=readonly -p 2 -trimpath -buildvcs=false -tags mintcandy_symbol_lab,mintcandy_testnet,mintcandy_coordinated_assets -ldflags "-X main.buildVersion=1.2.4-symbol-lab -X main.buildCommit=$CANDIDATE" -o "$out/mcnd-testnet-symbol" ./cmd/mcnd
+          printf '%s\n' "$CANDIDATE" > "$out/SOURCE_COMMIT"
+          printf '%s\n' 'Unit/build gates only. Four-node old/new token and genuine wallet evidence is a separate local gate. No mainnet activation or deployment.' > "$out/SCOPE.txt"
+          cd "$out"
+          sha256sum mcnd-testnet-symbol SOURCE_COMMIT SCOPE.txt > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: testnet-symbol-unit-build-08883821
+          path: ${{ runner.temp }}/drc20-symbol-unit-build
+          if-no-files-found: error
+          retention-days: 15
