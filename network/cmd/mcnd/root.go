@@ -199,6 +199,7 @@ func initRootCmd(rootCmd *cobra.Command, encodingConfig evmencoding.Config, basi
 	genesisCommands := genutilcli.Commands(encodingConfig.TxConfig, basics, home)
 	addNativeGenesisCommands(genesisCommands)
 	rootCmd.AddCommand(initCmd, genesisCommands, cmtcli.NewCompletionCmd(rootCmd, true), pruning.Cmd(sdkAppCreator, home), snapshot.Cmd(sdkAppCreator))
+	addCUSDTProfileSnapshotCommands(rootCmd, sdkAppCreator)
 
 	// add Cosmos EVM' flavored TM commands to start server, etc.
 	cosmosevmserver.AddCommands(
@@ -455,5 +456,10 @@ func safeKeyCommands() *cobra.Command {
 	return cmd
 }
 func validateApplicationHome(opts servertypes.AppOptions) error {
+	if home, ok := opts.Get("home").(string); ok {
+		if err := validateCUSDTProfileImportHome(home); err != nil {
+			return err
+		}
+	}
 	return identity.ValidateHomeGenesis(cast.ToString(opts.Get(flags.FlagHome)), cast.ToString(opts.Get(flags.FlagChainID)), cast.ToUint64(opts.Get(srvflags.EVMChainID)))
 }

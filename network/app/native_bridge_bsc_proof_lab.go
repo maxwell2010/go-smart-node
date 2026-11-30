@@ -379,9 +379,11 @@ func (c *withdrawalController) VerifyAndAcceptBSCProofLab(ctx sdk.Context, p bri
 		if store.Has(replayKey) {
 			return out, errors.New("BSC operation already accepted")
 		}
-		if _, on, e := c.cusdtMigrationAt(child); e != nil {
+		if migration, on, e := c.cusdtMigrationAt(child); e != nil {
 			return out, e
-		} else if on && !store.Has([]byte{cusdtMigrationAppliedKey}) && out.Kind != "legacy_backing" {
+		} else if on && isZeroMode(migration.Mode) && out.Kind == "legacy_backing" {
+			return out, errors.New("legacy funding forbidden in zero mode")
+		} else if on && !c.migrationApplied(child, migration) && out.Kind != "legacy_backing" {
 			return out, errors.New("user bridge ingress closed during legacy migration")
 		}
 		if out.Kind == "legacy_backing" {

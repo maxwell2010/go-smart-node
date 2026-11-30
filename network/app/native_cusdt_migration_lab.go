@@ -19,11 +19,13 @@ const cusdtMigrationAppliedKey byte = 0xea
 
 // Consent is immutable isolated-genesis configuration. No transaction may set it.
 type cusdtMigrationConfig struct {
-	OldOwner    common.Address `json:"old_owner"`
-	SupplyAtoms string         `json:"supply_atoms"`
-	Manifest    common.Hash    `json:"manifest"`
-	Epoch       common.Hash    `json:"epoch"`
-	FundingID   common.Hash    `json:"funding_id"`
+	Mode           string         `json:"mode,omitempty"`
+	ProfileWitness string         `json:"profile_witness,omitempty"`
+	OldOwner       common.Address `json:"old_owner"`
+	SupplyAtoms    string         `json:"supply_atoms"`
+	Manifest       common.Hash    `json:"manifest"`
+	Epoch          common.Hash    `json:"epoch"`
+	FundingID      common.Hash    `json:"funding_id"`
 }
 type cusdtMigrationRecord struct {
 	ReplayID                common.Hash                `json:"replay_id"`
@@ -41,12 +43,19 @@ type cusdtMigrationRecord struct {
 
 func parseCUSDTMigration(raw []byte) (cusdtMigrationConfig, error) {
 	var m cusdtMigrationConfig
-	if err := bscProofJSON(raw, &m, 2048); err != nil {
+	if err := bscProofJSON(raw, &m, 24000); err != nil {
 		return m, err
 	}
 	supply, ok := new(big.Int).SetString(m.SupplyAtoms, 10)
-	if !ok || supply.Sign() <= 0 || supply.BitLen() > 256 || supply.String() != m.SupplyAtoms || m.OldOwner == (common.Address{}) || m.Manifest == (common.Hash{}) || m.Epoch == (common.Hash{}) || m.FundingID == (common.Hash{}) {
+	if !ok || supply.Sign() <= 0 || supply.BitLen() > 256 || supply.String() != m.SupplyAtoms || m.OldOwner == (common.Address{}) || m.Manifest == (common.Hash{}) || m.Epoch == (common.Hash{}) || (m.FundingID == (common.Hash{}) && !isZeroMode(m.Mode)) || (m.Mode != "" && !isZeroMode(m.Mode)) || (isZeroMode(m.Mode) && m.FundingID != (common.Hash{})) {
 		return m, errors.New("invalid migration manifest pins")
+	}
+	if m.Mode == zeroProfileMode {
+		if _, e := parseProfileWitness(m.ProfileWitness); e != nil {
+			return m, e
+		}
+	} else if m.ProfileWitness != "" {
+		return m, errors.New("profile witness requires V2 mode")
 	}
 	return m, nil
 }
@@ -91,7 +100,7 @@ func (c *withdrawalController) migrationExpectedOwner(ctx sdk.Context, p bridgeL
 	if !on {
 		return p.Controller, nil
 	}
-	if ctx.KVStore(c.customCollateral.store).Has([]byte{cusdtMigrationAppliedKey}) {
+	if c.migrationApplied(ctx, m) {
 		return p.Controller, nil
 	}
 	return m.OldOwner, nil
@@ -122,8 +131,8 @@ func (c *withdrawalController) applyCUSDTLegacyBacking(ctx sdk.Context, p bridge
 	if e != nil {
 		return e
 	}
-	if !on {
-		return errors.New("legacy backing without migration consent")
+	if !on || isZeroMode(m.Mode) {
+		return errors.New("legacy backing without positive-supply migration consent")
 	}
 	r := c.customCollateral
 	store := ctx.KVStore(r.store)
@@ -187,6 +196,9 @@ func (c *withdrawalController) migrationEffectivePool(ctx sdk.Context, legacy *n
 		return legacy, nil
 	}
 	store := ctx.KVStore(c.customCollateral.store)
+	if store.Has([]byte{zeroSupplyAppliedKey}) {
+		return c.zeroEffectivePool(ctx, legacy)
+	}
 	raw := store.Get([]byte{cusdtMigrationAppliedKey})
 	if raw == nil {
 		return legacy, nil

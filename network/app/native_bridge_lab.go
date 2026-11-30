@@ -140,6 +140,9 @@ func (c *withdrawalController) bridgeLabAuthenticate(ctx sdk.Context, p bridgeLa
 	}
 	if on {
 		controllerName = "MigratedCUSDTController"
+		if isZeroMode(migration.Mode) {
+			controllerName = "ZeroSupplyController"
+		}
 	}
 	for _, role := range []struct {
 		name string
@@ -187,14 +190,22 @@ func (c *withdrawalController) bridgeLabAuthenticate(ctx sdk.Context, p bridgeLa
 	if r.evm.GetState(ctx, p.Token, customOwnableSlot) != customAddressWord(expectedOwner) || r.evm.GetState(ctx, p.Token, reservelessFlagsSlot) != flags || r.evm.GetState(ctx, p.Token, reservelessCapSlot).Big().Cmp(cap) != 0 || !r.storageStringEquals(ctx, p.Token, customSlotOffset(customERC20Slot, 3), "CUSDT") || !r.storageStringEquals(ctx, p.Token, customSlotOffset(customERC20Slot, 4), "cusdt") {
 		return errors.New("bridge lab original CUSDT terms mismatch")
 	}
+	if on && migration.Mode == zeroProfileMode {
+		fixed := profileStaticSlots(beacon, expectedOwner)
+		for _, k := range profileSortedKeys(fixed) {
+			if r.evm.GetState(ctx, p.Token, k) != fixed[k] {
+				return errors.New("profile V2 original static terms mismatch")
+			}
+		}
+	}
 	supply := r.evm.GetState(ctx, p.Token, customSlotOffset(customERC20Slot, 2)).Big()
 	escrow := r.evm.GetState(ctx, p.Controller, common.BigToHash(big.NewInt(6))).Big()
 	if supply.Cmp(cap) > 0 || reservelessBalance(r, ctx, p.Token, p.Controller).Cmp(escrow) < 0 {
 		return errors.New("bridge lab supply or escrow invariant")
 	}
-	if on && !ctx.KVStore(r.store).Has([]byte{cusdtMigrationAppliedKey}) {
+	if on && !c.migrationApplied(ctx, migration) {
 		S, _ := new(big.Int).SetString(migration.SupplyAtoms, 10)
-		if supply.Cmp(S) != 0 {
+		if (!isZeroMode(migration.Mode) && supply.Cmp(S) != 0) || (isZeroMode(migration.Mode) && supply.Cmp(S) > 0) {
 			return errors.New("migration supply fence")
 		}
 	}
@@ -298,16 +309,22 @@ func (c *withdrawalController) admitNativeBridgeLab(ctx sdk.Context, sender comm
 	if migrationErr != nil {
 		return true, migrationErr
 	}
+	if handled, e := c.admitProfilePermit(ctx, sender, msg, receipt); handled {
+		return true, e
+	}
 	_ = migration
-	applied := ctx.KVStore(r.store).Has([]byte{cusdtMigrationAppliedKey})
+	applied := c.migrationApplied(ctx, migration)
 	if on && !applied && msg.To != nil && *msg.To == p.Token && len(msg.Data) >= 4 {
 		for _, sig := range []string{"mint(address,uint256)", "burn(uint256)", "burnFrom(address,uint256)", "transferOwnership(address)", "renounceOwnership()"} {
+			if isZeroMode(migration.Mode) && (sig == "burn(uint256)" || sig == "burnFrom(address,uint256)") {
+				continue
+			}
 			if bytes.Equal(msg.Data[:4], crypto.Keccak256([]byte(sig))[:4]) {
 				return true, errors.New("CUSDT migration supply and authority fence")
 			}
 		}
 	}
-	if on && !applied && msg.To != nil && *msg.To == p.Controller {
+	if on && !applied && msg.To != nil && *msg.To == p.Controller && !(isZeroMode(migration.Mode) && len(msg.Data) == 68 && bytes.Equal(msg.Data[:4], crypto.Keccak256([]byte("activateZeroSupply(bytes32,bytes32)"))[:4])) {
 		return true, errors.New("CUSDT bridge not migrated")
 	}
 	if msg.From == p.Controller || msg.From == p.Verifier {
@@ -329,6 +346,9 @@ func (c *withdrawalController) admitNativeBridgeLab(ctx sdk.Context, sender comm
 	name := "NativeLabCUSDTController"
 	if on {
 		name = "MigratedCUSDTController"
+		if isZeroMode(migration.Mode) {
+			name = "ZeroSupplyController"
+		}
 	}
 	if *msg.To == p.Verifier {
 		name = "NativeLabBSCProofVerifier"
@@ -359,6 +379,9 @@ func (c *withdrawalController) admitNativeBridgeLab(ctx sdk.Context, sender comm
 		}
 		_, err := c.VerifyAndAcceptBSCProofLab(ctx, p, proof)
 		return true, err
+	}
+	if method.Sig == "activateZeroSupply(bytes32,bytes32)" {
+		return true, c.applyZeroCUSDTMigration(ctx, sender, msg, receipt, p, migration)
 	}
 	var id common.Hash
 	var amount *big.Int

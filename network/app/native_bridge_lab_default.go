@@ -3,6 +3,7 @@
 package app
 
 import (
+	"encoding/json"
 	"errors"
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -26,9 +27,17 @@ func (c *withdrawalController) admitNativeBridgeLab(_ sdk.Context, _ common.Addr
 	return false, nil
 }
 
-func (c *withdrawalController) verifyNativeBridgeLabRestored(_ sdk.Context) error { return nil }
+func (c *withdrawalController) verifyNativeBridgeLabRestored(ctx sdk.Context) error {
+	if c.customCollateral != nil && defaultZeroMigrationForbidden(ctx.KVStore(c.customCollateral.store).Get([]byte{0xe9}), ctx.KVStore(c.customCollateral.store).Has([]byte{0xeb})) {
+		return errors.New("zero-supply lab provenance forbidden in default binary")
+	}
+	return nil
+}
 
-func (c *withdrawalController) migrationEffectivePool(_ sdk.Context, p *nativeLiquidityPool) (*nativeLiquidityPool, error) {
+func (c *withdrawalController) migrationEffectivePool(ctx sdk.Context, p *nativeLiquidityPool) (*nativeLiquidityPool, error) {
+	if err := c.verifyNativeBridgeLabRestored(ctx); err != nil {
+		return nil, err
+	}
 	return p, nil
 }
 
@@ -39,4 +48,20 @@ func (app *App) exportCUSDTMigrationLabAudit(_ sdk.Context, _ bool, _ []string, 
 		}
 	}
 	return servertypes.ExportedApp{}, false, nil
+}
+
+func defaultZeroMigrationForbidden(raw []byte, applied bool) bool {
+	if applied {
+		return true
+	}
+	if raw == nil {
+		return false
+	}
+	var config struct {
+		Mode string `json:"mode"`
+	}
+	if err := json.Unmarshal(raw, &config); err != nil {
+		return true
+	}
+	return config.Mode == "ZERO_SUPPLY_V1" || config.Mode == "ZERO_SUPPLY_PROFILE_V2"
 }
