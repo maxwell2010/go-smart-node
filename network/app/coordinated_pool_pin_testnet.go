@@ -1,4 +1,4 @@
-//go:build mintcandy_testnet && mintcandy_coordinated_assets
+//go:build mintcandy_testnet && mintcandy_coordinated_assets && !mintcandy_symbol_lab
 
 package app
 

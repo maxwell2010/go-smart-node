@@ -17,6 +17,10 @@ import (
 const symbolLabHeight int64 = 256
 const symbolLabMarker byte = 0x89
 
+// The symbol experiment has an independently generated, disposable sponsor and
+// an explicitly named pre-upgrade CUSDT. This is not a production pool profile.
+func nativePoolCUSDTName() string { return "SYMBOL CUSDT" }
+
 func (r *customCollateralRegistry) symbolActive(ctx sdk.Context) bool {
 	return identity.ProfileChainID == identity.TestnetChainID && identity.BaseDenom == "tmsp" && ctx.ChainID() == identity.TestnetChainID && ctx.BlockHeight() >= symbolLabHeight && bytes.Equal(ctx.KVStore(r.store).Get([]byte{symbolLabMarker}), []byte{1})
 }

@@ -50,3 +50,16 @@ func TestSymbolLabBaselineArtifactsUntouchedABI(t *testing.T) {
 		require.Equal(t, old.ABI.Events, next.ABI.Events)
 	}
 }
+
+func TestSymbolLabExactDisposablePoolPin(t *testing.T) {
+	app := testApp(t, identity.TestnetChainID, identity.TestnetEVMChainID)
+	ctx, _ := app.NewUncachedContext(false, cmtproto.Header{ChainID: identity.TestnetChainID, Height: 79}).CacheContext()
+	r := &customCollateralRegistry{store: app.keys[validatortypes.StoreKey], evm: app.EVMKeeper}
+	cusdt := common.HexToAddress("0x453b547465d3Dde207C30994FeF8F7A92e218773")
+	ctx.KVStore(r.store).Set(symbolKey("cusdt"), cusdt.Bytes())
+	pin := coordinatedPoolPin(ctx, r)
+	require.Equal(t, cusdt, pin.CUSDT)
+	require.Equal(t, common.HexToAddress("0x68626B0654c9c937e7Dd299B4ADa84550CB22B66"), pin.CUSDTOwner)
+	require.Equal(t, pin.CUSDTOwner, pin.Initializer)
+	require.Equal(t, "SYMBOL CUSDT", nativePoolCUSDTName())
+}

@@ -165,7 +165,7 @@ func (p *nativeLiquidityPool) authenticatePair(ctx sdk.Context, first, second co
 		r.evm.GetState(ctx, second, customOwnableSlot) != customAddressWord(p.pin.CUSDTOwner) ||
 		r.evm.GetState(ctx, second, reservelessFlagsSlot) != flags ||
 		r.evm.GetState(ctx, second, reservelessCapSlot).Big().Cmp(cap) != 0 ||
-		!r.storageStringEquals(ctx, second, customSlotOffset(customERC20Slot, 3), "CUSDT") ||
+		!r.storageStringEquals(ctx, second, customSlotOffset(customERC20Slot, 3), nativePoolCUSDTName()) ||
 		!r.storageStringEquals(ctx, second, customSlotOffset(customERC20Slot, 4), "cusdt") {
 		return errors.New("native liquidity pool CUSDT membership, ownership or terms differ")
 	}

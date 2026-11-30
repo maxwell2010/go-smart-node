@@ -7,6 +7,8 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 )
 
+func nativePoolCUSDTName() string { return "CUSDT" }
+
 func (*App) applyTokenSymbols(sdk.Context) error                                   { return nil }
 func (*customCollateralRegistry) symbolArtifact(_ sdk.Context, name string) string { return name }
 func (*customCollateralRegistry) symbolRuntime(_ sdk.Context, _ string, old []byte) []byte {
