@@ -1,0 +1,21 @@
+{
+  "schema": "native-pending-ci-source-pins-v1",
+  "native_run_source_commit": "5b26fb2e8ec75aa90f06f3308798fa8a016c482e",
+  "native_run_report_sha256": "6157adcc8816d6b0bd3c5d039d9ad57f2eec71fcfc746b082b89533010bb71e1",
+  "native_source_manifest_sha256": "3dfa5f46cbdd96b281a6e1f14cc06fc5d929549fb254c8405e3cbd691e095f1e",
+  "files_sha256": {
+    "app/native_bridge_lab.go": "cf2851ee92d1af4f749da91f45b6313961be764748c72efc99cbdf59ad6b6a32",
+    "app/native_bridge_bsc_proof_lab.go": "636ef87c270cff29279551e6bdccf596be11ea217dcccd0f48014f9def4cd391",
+    "app/native_pending_lab.go": "778d1774ce9aba03cd32abffc3ff570a0d32acf2334e6626f215a56d9fd9501c",
+    "app/native_pending_default.go": "14e0460b48b662c435f7654666ce651b584da7819d22563b2d26cdc11e0fcdee",
+    "app/native_pending_invalid.go": "14b09511d6ae984d8c2116dfe8a69dfda17ee7930f18969aeb09d335571ac3b3",
+    "app/native_pending_lab_test.go": "f6b1c08932d0e464ee580da291d30d05d2d5a0e528fcd29b685ade161139b797",
+    "app/native_pending_default_test.go": "38baf2eb74e3c5ab09ff9e96e5c6b5819a552b5aeb5aed77638e929e76b43c9a",
+    "app/native_pending_lab_runtime.json": "f2724818e0315d57eff378d2cb7afc685853462a2296d393bc23a7f9a7340b5d",
+    "cmd/mcnd/build_bridge_lab.go": "4aa648792cff0c7b0e4d30f12b8525b09c84b292b791b69b07e964ed2f5a2571",
+    "cmd/mcnd/build_pending_lab.go": "80de056d5cb6a13fbbe68d3f2511ac1a6002108ae2bbacd544268b391d92858f",
+    "tools/native_pending_fixture/main.go": "45a339ca145b5ce4b685a728558ab3b6e9f273ed9ce260de85306cf4068241f1",
+    "tools/native_pending_fixture/main_test.go": "b1dd7d4728bb62f9f3b4ced574a196770e804a9cc60ea3960f02534a57a1552e",
+    "app/native_bridge_lab_runtime.json": "95b87ec5eda36fa70f28a3b0911bf41a3e7adb875b3f8af01206d0b6d5c94a94"
+  }
+}
