@@ -104,7 +104,7 @@ func runNativeHistoricalConsensusLifecycle(t *testing.T, dir, phase string) {
 	database, err := dbm.NewDB("native-historical-lifecycle", dbm.GoLevelDBBackend, dir)
 	require.NoError(t, err)
 	app := ownedapp.NewApp(log.NewNopLogger(), database, true, appOptions{
-		flags.FlagHome: filepath.Join(dir, "home"), flags.FlagChainID: doc.ChainID, srvflags.EVMChainID: uint64(990001),
+		flags.FlagHome: filepath.Join(dir, "home"), flags.FlagChainID: doc.ChainID, srvflags.EVMChainID: nftBurnFixtureEVMID(990001),
 	})
 	t.Cleanup(func() { require.NoError(t, app.Close()) })
 	l := nativeHistoricalLifecycle{t: t, app: app, doc: doc, expect: expected, target: expected.Validators[2]}
@@ -296,7 +296,7 @@ func (l nativeHistoricalLifecycle) signedEthereumCall(target common.Address, val
 	privateKey, err := crypto.ToECDSA(key.Bytes())
 	require.NoError(t, err)
 	require.Equal(t, l.expect.Actor, crypto.PubkeyToAddress(privateKey.PublicKey))
-	signer := ethtypes.NewEIP155Signer(big.NewInt(990001))
+	signer := ethtypes.NewEIP155Signer(big.NewInt(int64(nftBurnFixtureEVMID(990001))))
 	raw := ethtypes.NewTx(&ethtypes.LegacyTx{Nonce: l.app.EVMKeeper.GetNonce(l.snapshot(), l.expect.Actor), To: &target,
 		Value: value.BigInt(), Gas: 24_000_000, GasPrice: big.NewInt(1_000_000_000_000), Data: data})
 	signed, err := ethtypes.SignTx(raw, signer, privateKey)
@@ -316,7 +316,7 @@ func (l nativeHistoricalLifecycle) finalizeSignedEthereum(signed *ethtypes.Trans
 	t := l.t
 	t.Helper()
 	msg := &evmtypes.MsgEthereumTx{}
-	require.NoError(t, msg.FromSignedEthereumTx(signed, ethtypes.NewEIP155Signer(big.NewInt(990001))))
+	require.NoError(t, msg.FromSignedEthereumTx(signed, ethtypes.NewEIP155Signer(big.NewInt(int64(nftBurnFixtureEVMID(990001))))))
 	tx, err := msg.BuildTx(l.app.TxConfig().NewTxBuilder(), identity.BaseDenom)
 	require.NoError(t, err)
 	encoded, err := l.app.TxConfig().TxEncoder()(tx)

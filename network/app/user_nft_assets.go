@@ -345,6 +345,9 @@ func (c *withdrawalController) admitUserNFTOperation(ctx sdk.Context, msg core.M
 	case "mint", "mintByDEL":
 		return c.admitUserNFTMint(ctx, msg, receipt, asset, family, args, method.RawName)
 	case "burn":
+		if handled, err := c.admitUserReservelessNFTBurn(ctx, msg, receipt, asset, family, args); handled {
+			return err
+		}
 		if family < 4 && bytes.Equal(ctx.KVStore(c.customCollateral.store).Get([]byte{userNFTRefundActivationKey}), []byte{1}) {
 			return c.admitUserNFTRefund(ctx, msg, receipt, asset, family, args)
 		}

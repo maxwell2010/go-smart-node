@@ -1,3 +1,5 @@
+//go:build !mintcandy_nft_burn_lab
+
 package main
 
 import sdkversion "github.com/cosmos/cosmos-sdk/version"

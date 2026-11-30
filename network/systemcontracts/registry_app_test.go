@@ -91,6 +91,7 @@ func (h nativeBurnReceiptControl) PostTxProcessing(_ sdk.Context, _ common.Addre
 // process-global EVM configuration, patches storage or broadcasts transactions.
 func TestOwnedAppSignedRegistryBootstrap(t *testing.T) {
 	chainID, evmChainID := "mintcandy_990001-1", uint64(990001)
+	chainID, evmChainID = nftBurnFixtureDomain(chainID, evmChainID)
 	launch, launchRehearsal := nativeLaunchSpecForMode(os.Getenv(nativeLaunchRehearsalEnv))
 	if launchRehearsal {
 		chainID, evmChainID = launch.chainID, launch.evmID
