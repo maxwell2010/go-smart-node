@@ -9,9 +9,15 @@
     "TestNFTBurnReleaseLateFailureRollsBackAllRows",
     "TestNFTBurnReleaseHeightAndOuterTransactionCache"
   ],
-  "identity_tests": ["TestReservelessBurnReleaseDomainAndHeight"],
-  "app_tests": ["TestNFTBurnReleaseAdmissionBeforeActivationPreservesFallback"],
-  "signed_app_tests": ["TestOwnedAppReservelessNFTBurnLab"],
+  "identity_tests": [
+    "TestReservelessBurnReleaseDomainAndHeight"
+  ],
+  "app_tests": [
+    "TestNFTBurnReleaseAdmissionBeforeActivationPreservesFallback"
+  ],
+  "signed_app_tests": [
+    "TestOwnedAppReservelessNFTBurnLab"
+  ],
   "restart_marker": "PASS_NFT_BURN_PERSISTENT_RESTART_ALL_MODULES_AND_APPHASH",
   "successful_burn_labels": [
     "new-owner-burn-721",
@@ -41,5 +47,64 @@
     "no-network": "MINTCANDY_NFT_BURN_RELEASE_REQUIRES_ONE_NETWORK_AND_NO_LAB_TAG",
     "mixed-lab": "MINTCANDY_NFT_BURN_RELEASE_REQUIRES_ONE_NETWORK_AND_NO_LAB_TAG",
     "both-networks": "ProfileChainID redeclared"
+  },
+  "historical_mainnet_build_profile": "provenance/historical-mainnet-build-profile.json",
+  "role_build_tags": {
+    "testnet": [
+      "mintcandy_nft_burn_release",
+      "mintcandy_testnet"
+    ],
+    "mainnet": [
+      "mintcandy_mainnet",
+      "mintcandy_coordinated_assets",
+      "mintcandy_nft_burn_release"
+    ]
+  },
+  "mainnet_file_selection": {
+    "app": {
+      "package": "app",
+      "required": [
+        "coordinated_assets.go",
+        "coordinated_assets_mainnet.go",
+        "issuance_prefix_mainnet.go"
+      ],
+      "excluded": [
+        "coordinated_assets_legacy.go",
+        "issuance_prefix_legacy.go"
+      ],
+      "added": [
+        "user_nft_reserveless_burn_lab.go"
+      ],
+      "removed": [
+        "user_nft_reserveless_burn_default.go"
+      ]
+    },
+    "identity": {
+      "package": "identity",
+      "required": [
+        "profile_mainnet.go",
+        "nft_burn_release.go"
+      ],
+      "excluded": [
+        "profile_legacy.go",
+        "profile_testnet.go",
+        "nft_burn_lab.go"
+      ],
+      "added": [
+        "nft_burn_release.go"
+      ],
+      "removed": []
+    },
+    "keeper": {
+      "package": "decimal/nft/keeper",
+      "required": [
+        "user_reserveless_burn_lab.go"
+      ],
+      "excluded": [],
+      "added": [
+        "user_reserveless_burn_lab.go"
+      ],
+      "removed": []
+    }
   }
 }

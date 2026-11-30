@@ -19,6 +19,8 @@ if 'RUNNER_TEMP' not in os.environ or OUT != Path(os.environ['RUNNER_TEMP']).res
 CONTRACT = json.loads((NETWORK / 'tools/nft_burn_release_ci_contract.json').read_text(encoding='utf-8'))
 PACKAGE = 'github.com/maxwell2010/go-smart-node/network/'
 SHA = lambda b: hashlib.sha256(b).hexdigest()
+HISTORICAL_MANIFEST_SHA256 = '6fb24606a5d9d9ceed702b941d80f71fb14e4c78f55da4575cd12044b52acc68'
+HISTORICAL_PROFILE_EXTRACTION_SHA256 = '17b1a6b4528a28567ffe099f27171470af976e4fb2b2378762bc497137046008'
 
 
 def require(ok, reason):
@@ -65,6 +67,22 @@ def workflow_push_audit():
     return found
 
 
+def historical_build_profile():
+    require(CONTRACT['historical_mainnet_build_profile'] == 'provenance/historical-mainnet-build-profile.json', 'historical provenance path')
+    path = NETWORK / CONTRACT['historical_mainnet_build_profile']
+    require(SHA(path.read_bytes()) == HISTORICAL_PROFILE_EXTRACTION_SHA256, 'reviewed historical profile extraction changed')
+    profile = read_json(path)
+    require(profile['schema'] == 'mintcandy-historical-mainnet-build-profile-v1' and profile['scope'] == 'HISTORICAL_SAVED_MANIFEST_EXTRACTION_NOT_CURRENT_RUNTIME', 'historical profile scope')
+    require(profile['source_manifest']['raw_sha256'] == HISTORICAL_MANIFEST_SHA256, 'historical external manifest fingerprint')
+    require(profile['source_manifest']['status'] == 'AWAITING_OPERATOR_SIGNATURES' and profile['source_manifest']['activation_authorized'] is False, 'historical unsigned stage is not approval')
+    require(profile['historical_activation_height'] == 62000 and profile['historical_source_commit'] == '9dcddf5c9e5a5c84b912d30502eb7f484d95a95b', 'historical source/height context')
+    require(profile['build_tags'] == ['mintcandy_mainnet', 'mintcandy_coordinated_assets'], 'historical mainnet semantic build flags')
+    require(profile['current_production_runtime'] == 'NOT_CONFIRMED' and profile['runtime_reconciliation_performed'] is False and profile['production_update_authorized'] is False, 'historical input cannot attest current runtime or authorize updates')
+    require(CONTRACT['role_build_tags']['mainnet'] == profile['build_tags'] + ['mintcandy_nft_burn_release'], 'mainnet candidate must preserve old flags plus disabled NFT release')
+    require(CONTRACT['role_build_tags']['testnet'] == ['mintcandy_nft_burn_release', 'mintcandy_testnet'], 'testnet remains a narrow feature fixture')
+    return {'historical_profile': profile, 'historical_profile_extraction_sha256': HISTORICAL_PROFILE_EXTRACTION_SHA256, 'external_manifest_raw_sha256': HISTORICAL_MANIFEST_SHA256, 'expected_role_build_tags': CONTRACT['role_build_tags']}
+
+
 def source_capture():
     commit = subprocess.check_output(['git', '-C', str(REPO), 'rev-parse', 'HEAD']).decode().strip()
     require(re.fullmatch('[0-9a-f]{40}', commit) is not None and os.environ.get('GITHUB_SHA') == commit, 'source Git SHA mismatch')
@@ -72,7 +90,7 @@ def source_capture():
     require(branch == 'refs/heads/' + CONTRACT['branch'], 'wrong CI branch')
     tracked = subprocess.check_output(['git', '-C', str(REPO), 'ls-files', '-z', '--', 'network', '.github/workflows']).decode().split('\0')
     files = {name: SHA((REPO / name).read_bytes()) for name in sorted(tracked) if name}
-    required = {'network/tools/ci_nft_burn_release.sh', 'network/tools/verify_nft_burn_release_ci.py', 'network/tools/nft_burn_release_ci_contract.json', '.github/workflows/nft-burn-release.yml'}
+    required = {'network/tools/ci_nft_burn_release.sh', 'network/tools/verify_nft_burn_release_ci.py', 'network/tools/nft_burn_release_ci_contract.json', '.github/workflows/nft-burn-release.yml', 'network/provenance/historical-mainnet-build-profile.json'}
     require(required <= files.keys(), 'stage/commit all NFT CI sources before evidence capture')
     identity = (NETWORK / 'identity/nft_burn_release.go').read_text(encoding='utf-8')
     require(re.search(r'const\s+ReservelessNFTBurnMainnetHeight\s+int64\s*=\s*0\b', identity) is not None, 'mainnet candidate must remain disabled at height0')
@@ -84,7 +102,7 @@ def source_capture():
     dirty = subprocess.check_output(['git', '-C', str(REPO), 'status', '--porcelain', '--untracked-files=all', '--', 'network', '.github/workflows']).decode()
     if os.environ.get('GITHUB_ACTIONS') == 'true':
         require(not dirty, 'hosted CI requires exact committed clean source')
-    return {'source_commit': commit, 'files_sha256': files, 'source_tree_sha256': SHA(''.join(n + '\0' + d + '\n' for n, d in files.items()).encode()), 'source_tree_encoding': 'sorted relativepath NUL sha256 LF', 'source_matches_clean_commit': not bool(dirty), 'workflow_push_audit': workflow_push_audit(), 'local_dirty_tree_notice': dirty if dirty else None}
+    return {'source_commit': commit, 'files_sha256': files, 'source_tree_sha256': SHA(''.join(n + '\0' + d + '\n' for n, d in files.items()).encode()), 'source_tree_encoding': 'sorted relativepath NUL sha256 LF', 'source_matches_clean_commit': not bool(dirty), 'workflow_push_audit': workflow_push_audit(), 'historical_mainnet_build_profile': historical_build_profile(), 'local_dirty_tree_notice': dirty if dirty else None}
 
 
 def sources():
@@ -184,8 +202,31 @@ def binary(role):
     require(version['name'] == 'MintCandy' and version['server_name'] == 'mcnd' and version['version'] == CONTRACT['version'] and version['commit'] == os.environ['GITHUB_SHA'], 'compiled version/source mismatch')
     info = (OUT / ('build-info-' + role + '.txt')).read_text(encoding='utf-8')
     tags = re.search(r'(?m)^\s*build\s+-tags=(\S+)', info)
-    require(tags is not None and set(tags[1].split(',')) == {'mintcandy_nft_burn_release', 'mintcandy_' + role}, 'actual binary build-tag mismatch')
-    return {'binary': name, 'sha256': SHA((OUT/name).read_bytes()), 'version': version, 'build_info_sha256': SHA(info.encode()), 'activation_height': 10 if role == 'testnet' else 0, 'activation': 'TESTNET_ENABLED_AT_H10' if role == 'testnet' else 'MAINNET_DISABLED_HEIGHT_ZERO', 'installed': False, 'running': False}
+    require(tags is not None and set(tags[1].split(',')) == set(CONTRACT['role_build_tags'][role]) and len(tags[1].split(',')) == len(CONTRACT['role_build_tags'][role]), 'actual binary build-tag mismatch')
+    return {'binary': name, 'sha256': SHA((OUT/name).read_bytes()), 'version': version, 'build_info_sha256': SHA(info.encode()), 'actual_build_tags': tags[1].split(','), 'activation_height': 10 if role == 'testnet' else 0, 'activation': 'TESTNET_ENABLED_AT_H10' if role == 'testnet' else 'MAINNET_DISABLED_HEIGHT_ZERO', 'profile_scope': 'HISTORICAL_MAINNET_FLAGS_PLUS_DISABLED_NFT_RELEASE_COMPILE_ONLY' if role == 'mainnet' else 'ISOLATED_TWO_TAG_TESTNET_FEATURE_FIXTURE', 'production_compatibility_proven': False, 'installed': False, 'running': False}
+
+
+def mainnet_file_selection():
+    selected = {}
+    for label, expected in CONTRACT['mainnet_file_selection'].items():
+        profiles = {}
+        for role in ('legacy', 'candidate'):
+            meta = read_json(OUT / (role + '-mainnet-' + label + '-package.json'))
+            require(meta['ImportPath'] == PACKAGE + expected['package'] and 'Error' not in meta, 'mainnet go-list package/error: ' + label)
+            files = meta.get('GoFiles', [])
+            require(isinstance(files, list) and files and len(files) == len(set(files)), 'compiled source list empty/duplicate')
+            for filename in files:
+                require(isinstance(filename, str) and '/' not in filename and '\\' not in filename and filename.endswith('.go'), 'compiled source filename')
+                require((NETWORK / expected['package'] / filename).is_file(), 'compiled source file missing')
+            profiles[role] = {'go_files': sorted(files), 'ignored_go_files': sorted(meta.get('IgnoredGoFiles', [])), 'go_list_sha256': SHA((OUT / (role + '-mainnet-' + label + '-package.json')).read_bytes()), 'selected_source_sha256': {filename: SHA((NETWORK / expected['package'] / filename).read_bytes()) for filename in sorted(files)}}
+        old = set(profiles['legacy']['go_files']); new = set(profiles['candidate']['go_files'])
+        require(set(expected['required']) <= new, 'historical mainnet implementation omitted: ' + label)
+        require(set(expected['excluded']).isdisjoint(new) and set(expected['excluded']) <= set(profiles['candidate']['ignored_go_files']), 'legacy fallback unexpectedly selected: ' + label)
+        require(new - old == set(expected['added']) and old - new == set(expected['removed']), 'unexpected semantic-profile source selection delta: ' + label)
+        require(set(expected['required']) - set(expected['added']) <= old, 'legacy reference did not select mainnet implementation: ' + label)
+        selected[label] = {'package': expected['package'], 'legacy': profiles['legacy'], 'candidate': profiles['candidate'], 'added': sorted(new - old), 'removed': sorted(old - new), 'scope': 'COMPILED_FILE_SELECTION_ONLY_NOT_PRODUCTION_REPLAY'}
+    require(set(selected) == {'app', 'identity', 'keeper'}, 'all three semantic-profile selections required')
+    return {'status': 'PASS_HISTORICAL_MAINNET_FLAG_AND_COMPILED_FILE_PRESERVATION', 'historical_manifest_raw_sha256': HISTORICAL_MANIFEST_SHA256, 'historical_profile_extraction_sha256': HISTORICAL_PROFILE_EXTRACTION_SHA256, 'packages': selected, 'current_production_runtime': 'NOT_CONFIRMED', 'full_h62000_replay_performed': False}
 
 
 def result():
@@ -209,7 +250,7 @@ def result():
         log = (OUT/('invalid-'+name+'.log')).read_text(encoding='utf-8')
         require(expected in log and not (OUT/('invalid-'+name+'-must-not-exist')).exists(), 'invalid tag did not fail at expected guard: '+name)
         guards[name] = {'expected_error': expected, 'log_sha256': SHA(log.encode()), 'binary_created': False}
-    write('verdict.json', {'status':'PASS_NFT_BURN_RELEASE_CANDIDATE_SIGNED_APP_RESTART_AND_HISTORICAL_RESULT_DIFFERENTIAL', 'source_commit':before['source_commit'], 'source_tree_sha256':before['source_tree_sha256'], 'source_matches_clean_commit':before['source_matches_clean_commit'], 'test_groups':groups, 'signed_app':full_summary, 'historical_pre_activation':historical(replays['default'],replays['release']), 'invalid_tag_guards':guards, 'compiled_candidates':{role:binary(role) for role in ('testnet','mainnet')}, 'production_runtime':'NOT_CONFIRMED_CURRENT_RUNTIME_UNKNOWN', 'historical_context':'H62000 is historical evidence only; no production read or binary reconciliation here', 'production_baseline_reproduced':False, 'mainnet_installed_or_activated':False, 'mainnet_touched':False, 'presale_touched':False, 'daemon_or_rpc_started':False, 'four_running_validator_test':False, 'independent_raw_transaction_crypto_replay':False, 'production_ready':False})
+    write('verdict.json', {'status':'PASS_NFT_BURN_RELEASE_CANDIDATE_SIGNED_APP_RESTART_AND_HISTORICAL_RESULT_DIFFERENTIAL', 'source_commit':before['source_commit'], 'source_tree_sha256':before['source_tree_sha256'], 'source_matches_clean_commit':before['source_matches_clean_commit'], 'test_groups':groups, 'signed_app':full_summary, 'historical_pre_activation':historical(replays['default'],replays['release']), 'mainnet_compiled_profile':mainnet_file_selection(), 'invalid_tag_guards':guards, 'compiled_candidates':{role:binary(role) for role in ('testnet','mainnet')}, 'production_runtime':'NOT_CONFIRMED_CURRENT_RUNTIME_UNKNOWN', 'historical_context':'H62000 is historical evidence only; no production read or binary reconciliation here', 'prior_two_tag_mainnet_binary_profile':'NOT_PRODUCTION_PROFILE_MISSING_COORDINATED_ASSETS', 'testnet_signed_app_scope':'TWO_TAG_FEATURE_FIXTURE_NOT_H62000_PROFILE_REPLAY', 'production_baseline_reproduced':False, 'mainnet_installed_or_activated':False, 'mainnet_touched':False, 'presale_touched':False, 'daemon_or_rpc_started':False, 'four_running_validator_test':False, 'independent_raw_transaction_crypto_replay':False, 'production_ready':False})
 
 
 {'sources': sources, 'result': result}[sys.argv[1]]()

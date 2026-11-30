@@ -19,7 +19,15 @@ go test -mod=readonly -p 2 -count=1 -timeout 20m -json ./decimal/nft/keeper \
   | tee "$out/default-keeper-tests.jsonl"
 
 release_testnet=mintcandy_nft_burn_release,mintcandy_testnet
-release_mainnet=mintcandy_nft_burn_release,mintcandy_mainnet
+legacy_mainnet=mintcandy_mainnet,mintcandy_coordinated_assets
+release_mainnet=mintcandy_mainnet,mintcandy_coordinated_assets,mintcandy_nft_burn_release
+# Preserve the historical mainnet semantic profile; the new feature remains H0.
+# Testnet intentionally retains its narrow two-tag fixture profile.
+for package in app identity decimal/nft/keeper; do
+  label="${package##*/}"
+  go list -mod=readonly -json -tags "$legacy_mainnet" "./$package" > "$out/legacy-mainnet-$label-package.json"
+  go list -mod=readonly -json -tags "$release_mainnet" "./$package" > "$out/candidate-mainnet-$label-package.json"
+done
 keeper_pattern='^TestNFTBurnRelease(BothFamiliesExportImport|LateFailureRollsBackAllRows|HeightAndOuterTransactionCache)$'
 go test -mod=readonly -p 2 -count=1 -timeout 20m -json -tags "$release_testnet" \
   ./decimal/nft/keeper -run "$keeper_pattern" | tee "$out/release-keeper-tests.jsonl"

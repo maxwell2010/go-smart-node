@@ -1,0 +1,34 @@
+{
+  "schema": "mintcandy-historical-mainnet-build-profile-v1",
+  "scope": "HISTORICAL_SAVED_MANIFEST_EXTRACTION_NOT_CURRENT_RUNTIME",
+  "source_manifest": {
+    "workspace_relative_path": "mintcandy-public-launch/full-assets-h62000-review/unsigned-6fb24606a5d9d9ce/manifest.json",
+    "raw_sha256": "6fb24606a5d9d9ceed702b941d80f71fb14e4c78f55da4575cd12044b52acc68",
+    "status": "AWAITING_OPERATOR_SIGNATURES",
+    "activation_authorized": false,
+    "extracted_json_paths": [
+      "$.build_tags",
+      "$.production_binary_commit",
+      "$.production_linux_amd64_sha256",
+      "$.fork.proposed_height",
+      "$.network.chain_id",
+      "$.network.evm_chain_id",
+      "$.network.native_denom"
+    ]
+  },
+  "historical_activation_height": 62000,
+  "historical_source_commit": "9dcddf5c9e5a5c84b912d30502eb7f484d95a95b",
+  "historical_linux_amd64_sha256": "4b13415f5ac0a3ee9b8671bb8d92ff7f7de6d8bc47d86a94b94b891191ed41d8",
+  "historical_network": {
+    "chain_id": "mintcandy_9905401-1",
+    "evm_chain_id": 9905401,
+    "native_denom": "msp"
+  },
+  "build_tags": [
+    "mintcandy_mainnet",
+    "mintcandy_coordinated_assets"
+  ],
+  "current_production_runtime": "NOT_CONFIRMED",
+  "runtime_reconciliation_performed": false,
+  "production_update_authorized": false
+}
