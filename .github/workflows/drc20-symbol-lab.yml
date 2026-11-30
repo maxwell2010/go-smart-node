@@ -14,11 +14,11 @@ jobs:
       GOWORK: 'off'
       GOTOOLCHAIN: local
       GOMAXPROCS: '2'
-      CANDIDATE: 088838214f9d93921f397f2c8bfa0ccdca95f917
+      CANDIDATE: 13e0735ff1d1789baa7ce283d9dad83fbdef577b
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 088838214f9d93921f397f2c8bfa0ccdca95f917
+          ref: 13e0735ff1d1789baa7ce283d9dad83fbdef577b
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
@@ -55,7 +55,7 @@ jobs:
           sha256sum mcnd-testnet-symbol SOURCE_COMMIT SCOPE.txt > SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: testnet-symbol-unit-build-08883821
+          name: testnet-symbol-unit-build-13e0735f
           path: ${{ runner.temp }}/drc20-symbol-unit-build
           if-no-files-found: error
           retention-days: 15
