@@ -9,3 +9,6 @@ x/**/spec/* linguist-documentation
 # Preserve exact upstream bytes used for pinned schema checksums.
 scripts/release/schemas/*.json -text
 scripts/release/schemas/LICENSE.cyclonedx -text
+
+# Preserve the exact embedded contract bytes pinned by isolated build manifests.
+network/app/native_bridge_lab_runtime.json -text
