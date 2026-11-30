@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: 088838214f9d93921f397f2c8bfa0ccdca95f917
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
         with:
@@ -28,7 +29,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE"
-          git fetch --no-tags origin 9dcddf5c9e5a5c84b912d30502eb7f484d95a95b
           git diff --exit-code 9dcddf5c9e5a5c84b912d30502eb7f484d95a95b -- network/systemcontracts/sources network/systemcontracts/owned network/systemcontracts/artifacts/DRC20.json network/systemcontracts/artifacts/DRC20Reserveless.json network/systemcontracts/artifacts/NewNetworkTokenCenter.json network/systemcontracts/artifacts/NewNetworkTokenReadableProxy.json
       - name: Test independent testnet activation gate and unchanged ABI
         working-directory: network
