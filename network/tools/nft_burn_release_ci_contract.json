@@ -1,8 +1,8 @@
 {
   "schema": "mintcandy-nft-burn-release-ci-contract-v1",
-  "branch": "testnet/nft-burn-release-20261130",
-  "version": "1.2.5-nft-burn-rc.1",
-  "mainnet_activation_height": 0,
+  "branch": "testnet/nft-burn-activation-140000-20261201",
+  "version": "1.2.5-nft-burn-activation-rc.1",
+  "mainnet_activation_height": 140000,
   "testnet_activation_height": 10,
   "release_keeper_tests": [
     "TestNFTBurnReleaseBothFamiliesExportImport",
@@ -13,7 +13,8 @@
     "TestReservelessBurnReleaseDomainAndHeight"
   ],
   "app_tests": [
-    "TestNFTBurnReleaseAdmissionBeforeActivationPreservesFallback"
+    "TestNFTBurnReleaseAdmissionBeforeActivationPreservesFallback",
+    "TestNFTBurnReleaseAdmissionAtActivationDispatches"
   ],
   "signed_app_tests": [
     "TestOwnedAppReservelessNFTBurnLab"
@@ -106,5 +107,6 @@
       ],
       "removed": []
     }
-  }
+  },
+  "mainnet_readiness_cutoff_height": 130000
 }

@@ -2,9 +2,9 @@
 
 package identity
 
-// No mainnet activation is approved by this candidate. A later reviewed source
-// change must select a height; local flags and environment cannot enable it.
-const ReservelessNFTBurnMainnetHeight int64 = 0
+// Proposed activation candidate only; installation is not approved.
+// Height is source-pinned and cannot be changed by local flags or environment.
+const ReservelessNFTBurnMainnetHeight int64 = 140000
 const ReservelessNFTBurnTestnetHeight int64 = 10
 
 func ReservelessNFTBurnActive(chain string, evmID uint64, height int64) bool {

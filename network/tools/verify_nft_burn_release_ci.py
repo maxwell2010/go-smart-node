@@ -78,7 +78,7 @@ def historical_build_profile():
     require(profile['historical_activation_height'] == 62000 and profile['historical_source_commit'] == '9dcddf5c9e5a5c84b912d30502eb7f484d95a95b', 'historical source/height context')
     require(profile['build_tags'] == ['mintcandy_mainnet', 'mintcandy_coordinated_assets'], 'historical mainnet semantic build flags')
     require(profile['current_production_runtime'] == 'NOT_CONFIRMED' and profile['runtime_reconciliation_performed'] is False and profile['production_update_authorized'] is False, 'historical input cannot attest current runtime or authorize updates')
-    require(CONTRACT['role_build_tags']['mainnet'] == profile['build_tags'] + ['mintcandy_nft_burn_release'], 'mainnet candidate must preserve old flags plus disabled NFT release')
+    require(CONTRACT['role_build_tags']['mainnet'] == profile['build_tags'] + ['mintcandy_nft_burn_release'], 'mainnet candidate must preserve old flags plus source-pinned NFT activation candidate')
     require(CONTRACT['role_build_tags']['testnet'] == ['mintcandy_nft_burn_release', 'mintcandy_testnet'], 'testnet remains a narrow feature fixture')
     return {'historical_profile': profile, 'historical_profile_extraction_sha256': HISTORICAL_PROFILE_EXTRACTION_SHA256, 'external_manifest_raw_sha256': HISTORICAL_MANIFEST_SHA256, 'expected_role_build_tags': CONTRACT['role_build_tags']}
 
@@ -93,7 +93,10 @@ def source_capture():
     required = {'network/tools/ci_nft_burn_release.sh', 'network/tools/verify_nft_burn_release_ci.py', 'network/tools/nft_burn_release_ci_contract.json', '.github/workflows/nft-burn-release.yml', 'network/provenance/historical-mainnet-build-profile.json'}
     require(required <= files.keys(), 'stage/commit all NFT CI sources before evidence capture')
     identity = (NETWORK / 'identity/nft_burn_release.go').read_text(encoding='utf-8')
-    require(re.search(r'const\s+ReservelessNFTBurnMainnetHeight\s+int64\s*=\s*0\b', identity) is not None, 'mainnet candidate must remain disabled at height0')
+    height = CONTRACT['mainnet_activation_height']
+    require(type(height) is int and height == 140000 and CONTRACT['mainnet_readiness_cutoff_height'] == 130000, 'wrong proposed activation/cutoff heights')
+    match = re.search(r'const\s+ReservelessNFTBurnMainnetHeight\s+int64\s*=\s*([0-9]+)\b', identity)
+    require(match is not None and int(match[1]) == height, 'source mainnet height differs from reviewed contract')
     require(re.search(r'const\s+ReservelessNFTBurnTestnetHeight\s+int64\s*=\s*10\b', identity) is not None, 'isolated release gate must activate at H10')
     for target in re.findall(r'=>\s+(\S+)', (NETWORK / 'go.mod').read_text(encoding='utf-8')):
         require(not target.startswith(('/', '\\')) and re.match(r'^[A-Za-z]:', target) is None, 'nonportable module replacement')
@@ -197,13 +200,13 @@ def historical(default, release):
 
 
 def binary(role):
-    name = 'mcnd-nft-burn-testnet-candidate' if role == 'testnet' else 'mcnd-nft-burn-mainnet-disabled'
+    name = 'mcnd-nft-burn-testnet-candidate' if role == 'testnet' else 'mcnd-nft-burn-mainnet-activation-candidate'
     version = read_json(OUT / ('version-' + role + '.json'))
     require(version['name'] == 'MintCandy' and version['server_name'] == 'mcnd' and version['version'] == CONTRACT['version'] and version['commit'] == os.environ['GITHUB_SHA'], 'compiled version/source mismatch')
     info = (OUT / ('build-info-' + role + '.txt')).read_text(encoding='utf-8')
     tags = re.search(r'(?m)^\s*build\s+-tags=(\S+)', info)
     require(tags is not None and set(tags[1].split(',')) == set(CONTRACT['role_build_tags'][role]) and len(tags[1].split(',')) == len(CONTRACT['role_build_tags'][role]), 'actual binary build-tag mismatch')
-    return {'binary': name, 'sha256': SHA((OUT/name).read_bytes()), 'version': version, 'build_info_sha256': SHA(info.encode()), 'actual_build_tags': tags[1].split(','), 'activation_height': 10 if role == 'testnet' else 0, 'activation': 'TESTNET_ENABLED_AT_H10' if role == 'testnet' else 'MAINNET_DISABLED_HEIGHT_ZERO', 'profile_scope': 'HISTORICAL_MAINNET_FLAGS_PLUS_DISABLED_NFT_RELEASE_COMPILE_ONLY' if role == 'mainnet' else 'ISOLATED_TWO_TAG_TESTNET_FEATURE_FIXTURE', 'production_compatibility_proven': False, 'installed': False, 'running': False}
+    return {'binary': name, 'sha256': SHA((OUT/name).read_bytes()), 'version': version, 'build_info_sha256': SHA(info.encode()), 'actual_build_tags': tags[1].split(','), 'activation_height': 10 if role == 'testnet' else CONTRACT['mainnet_activation_height'], 'activation': 'TESTNET_ENABLED_AT_H10' if role == 'testnet' else 'COMPILED_MAINNET_GATE_AT_H_NOT_INSTALLED', 'profile_scope': 'HISTORICAL_MAINNET_FLAGS_PLUS_PROPOSED_NFT_ACTIVATION_BOUNDARY_TESTS' if role == 'mainnet' else 'ISOLATED_TWO_TAG_TESTNET_FEATURE_FIXTURE', 'production_compatibility_proven': False, 'installed': False, 'running': False}
 
 
 def mainnet_file_selection():
@@ -250,7 +253,7 @@ def result():
         log = (OUT/('invalid-'+name+'.log')).read_text(encoding='utf-8')
         require(expected in log and not (OUT/('invalid-'+name+'-must-not-exist')).exists(), 'invalid tag did not fail at expected guard: '+name)
         guards[name] = {'expected_error': expected, 'log_sha256': SHA(log.encode()), 'binary_created': False}
-    write('verdict.json', {'status':'PASS_NFT_BURN_RELEASE_CANDIDATE_SIGNED_APP_RESTART_AND_HISTORICAL_RESULT_DIFFERENTIAL', 'source_commit':before['source_commit'], 'source_tree_sha256':before['source_tree_sha256'], 'source_matches_clean_commit':before['source_matches_clean_commit'], 'test_groups':groups, 'signed_app':full_summary, 'historical_pre_activation':historical(replays['default'],replays['release']), 'mainnet_compiled_profile':mainnet_file_selection(), 'invalid_tag_guards':guards, 'compiled_candidates':{role:binary(role) for role in ('testnet','mainnet')}, 'production_runtime':'NOT_CONFIRMED_CURRENT_RUNTIME_UNKNOWN', 'historical_context':'H62000 is historical evidence only; no production read or binary reconciliation here', 'prior_two_tag_mainnet_binary_profile':'NOT_PRODUCTION_PROFILE_MISSING_COORDINATED_ASSETS', 'testnet_signed_app_scope':'TWO_TAG_FEATURE_FIXTURE_NOT_H62000_PROFILE_REPLAY', 'production_baseline_reproduced':False, 'mainnet_installed_or_activated':False, 'mainnet_touched':False, 'presale_touched':False, 'daemon_or_rpc_started':False, 'four_running_validator_test':False, 'independent_raw_transaction_crypto_replay':False, 'production_ready':False})
+    write('verdict.json', {'status':'PASS_NFT_ACTIVATION_CANDIDATE_DISPATCH_BOUNDARY_TESTNET_SIGNED_APP_AND_RESTART', 'source_commit':before['source_commit'], 'source_tree_sha256':before['source_tree_sha256'], 'source_matches_clean_commit':before['source_matches_clean_commit'], 'test_groups':groups, 'signed_app':full_summary, 'historical_pre_activation':historical(replays['default'],replays['release']), 'mainnet_compiled_profile':mainnet_file_selection(), 'invalid_tag_guards':guards, 'compiled_candidates':{role:binary(role) for role in ('testnet','mainnet')}, 'production_runtime':'NOT_RECONCILED_BY_CI_SEPARATE_OPERATOR_READ_ONLY_RECORD_REQUIRED', 'historical_context':'H62000 is historical evidence only; CI itself performs no production read or binary reconciliation', 'prior_two_tag_mainnet_binary_profile':'NOT_PRODUCTION_PROFILE_MISSING_COORDINATED_ASSETS', 'testnet_signed_app_scope':'TWO_TAG_FEATURE_FIXTURE_NOT_H62000_PROFILE_REPLAY', 'production_baseline_reproduced':False, 'mainnet_installed_or_activated':False, 'mainnet_touched':False, 'presale_touched':False, 'daemon_or_rpc_started':False, 'four_running_validator_test':False, 'independent_raw_transaction_crypto_replay':False, 'production_ready':False})
 
 
 {'sources': sources, 'result': result}[sys.argv[1]]()

@@ -21,7 +21,7 @@ go test -mod=readonly -p 2 -count=1 -timeout 20m -json ./decimal/nft/keeper \
 release_testnet=mintcandy_nft_burn_release,mintcandy_testnet
 legacy_mainnet=mintcandy_mainnet,mintcandy_coordinated_assets
 release_mainnet=mintcandy_mainnet,mintcandy_coordinated_assets,mintcandy_nft_burn_release
-# Preserve the historical mainnet semantic profile; the new feature remains H0.
+# Preserve the historical mainnet semantic profile; the proposed gate is source-pinned at H140000.
 # Testnet intentionally retains its narrow two-tag fixture profile.
 for package in app identity decimal/nft/keeper; do
   label="${package##*/}"
@@ -37,7 +37,7 @@ for role in testnet mainnet; do
   go test -mod=readonly -p 2 -count=1 -timeout 10m -json -tags "$tags" ./identity \
     -run '^TestReservelessBurnReleaseDomainAndHeight$' | tee "$out/identity-$role-tests.jsonl"
   go test -mod=readonly -p 2 -count=1 -timeout 20m -json -tags "$tags" ./app \
-    -run '^TestNFTBurnReleaseAdmissionBeforeActivationPreservesFallback$' | tee "$out/app-$role-tests.jsonl"
+    -run '^TestNFTBurnReleaseAdmission(BeforeActivationPreservesFallback|AtActivationDispatches)$' | tee "$out/app-$role-tests.jsonl"
 done
 go test -mod=readonly -p 2 -count=1 -timeout 20m -json ./app -run '^$' \
   | tee "$out/default-app-compile.jsonl"
@@ -81,9 +81,9 @@ invalid both-networks mintcandy_nft_burn_release,mintcandy_testnet,mintcandy_mai
 
 for role in testnet mainnet; do
   tags="$release_testnet"; binary="$out/mcnd-nft-burn-testnet-candidate"
-  if [ "$role" = mainnet ]; then tags="$release_mainnet"; binary="$out/mcnd-nft-burn-mainnet-disabled"; fi
+  if [ "$role" = mainnet ]; then tags="$release_mainnet"; binary="$out/mcnd-nft-burn-mainnet-activation-candidate"; fi
   go build -mod=readonly -p 2 -trimpath -buildvcs=false -tags "$tags" \
-    -ldflags "-X main.buildVersion=1.2.5-nft-burn-rc.1 -X main.buildCommit=$GITHUB_SHA" \
+    -ldflags "-X main.buildVersion=1.2.5-nft-burn-activation-rc.1 -X main.buildCommit=$GITHUB_SHA" \
     -o "$binary" ./cmd/mcnd
   "$binary" version --long --output json > "$out/version-$role.json"
   go version -m "$binary" > "$out/build-info-$role.txt"

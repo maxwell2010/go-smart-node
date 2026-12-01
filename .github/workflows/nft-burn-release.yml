@@ -1,8 +1,8 @@
-name: NFT reserveless burn release candidate
+name: NFT reserveless burn proposed activation H140000
 
 on:
   push:
-    branches: [testnet/nft-burn-release-20261130]
+    branches: [testnet/nft-burn-activation-140000-20261201]
     paths:
       - network/**
       - .gitattributes
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   isolated-release-checks:
-    if: github.repository == 'maxwell2010/go-smart-node' && github.ref == 'refs/heads/testnet/nft-burn-release-20261130'
+    if: github.repository == 'maxwell2010/go-smart-node' && github.ref == 'refs/heads/testnet/nft-burn-activation-140000-20261201'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -51,7 +51,7 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/nft-burn-release-ci/mcnd-nft-burn-testnet-candidate
-            ${{ runner.temp }}/nft-burn-release-ci/mcnd-nft-burn-mainnet-disabled
+            ${{ runner.temp }}/nft-burn-release-ci/mcnd-nft-burn-mainnet-activation-candidate
             ${{ runner.temp }}/nft-burn-release-ci/*.json
             ${{ runner.temp }}/nft-burn-release-ci/*.jsonl
             ${{ runner.temp }}/nft-burn-release-ci/*.log
